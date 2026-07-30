@@ -1,0 +1,232 @@
+"""
+Processor: watches the local FTP drop folder, runs OCR, sorts files locally.
+
+Flow per file:
+  storage/incoming/<f>  --(stable?)-->  storage/processing/<f>
+    -> POST to the BTS_Backend OCR API (reuses build/extraction.py, Gemini)
+    -> emit a structured log (fields + tokens + INR cost) to Mock-Logging / CloudWatch
+    -> success: move to storage/done/<f>   |   failure: move to storage/failed/<f>
+
+No object storage — everything stays on the local filesystem. Logs go to the
+centralized ingest endpoint (see cwc_logging.py), not the console.
+
+Run modes:
+  python processor.py            # continuous watch loop (poll every POLL_INTERVAL s)
+  python processor.py --watch    # same as above
+  python processor.py --once     # single pass then exit (use from cron)
+"""
+import sys
+import time
+import uuid
+import shutil
+from datetime import datetime, timezone
+
+import requests
+
+import config
+from cwc_logging import get_logger
+
+log = get_logger("ftp-ocr-processor")
+SOURCE = "ftp"  # everything this processor picks up arrived via FTP
+
+
+def _is_stable(path) -> bool:
+    """True if the file hasn't been modified for STABILITY_SECONDS (avoids
+    grabbing a PDF that's still mid-upload over FTP)."""
+    try:
+        age = time.time() - path.stat().st_mtime
+        return age >= config.STABILITY_SECONDS
+    except FileNotFoundError:
+        return False
+
+
+def _candidates():
+    if not config.INCOMING_DIR.exists():
+        return []
+    out = []
+    for p in sorted(config.INCOMING_DIR.iterdir()):
+        if p.is_file() and p.suffix.lower() in config.ALLOWED_EXTS and _is_stable(p):
+            out.append(p)
+    return out
+
+
+def _unique_dest(dest_dir, name):
+    dest = dest_dir / name
+    if not dest.exists():
+        return dest
+    stem, suf = dest.stem, dest.suffix
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    return dest_dir / f"{stem}__{ts}{suf}"
+
+
+def _log_extraction(flog, filename, data):
+    """One structured log line carrying the OCR extracted data + tokens + cost."""
+    usage = data.get("usage", {})
+    cost = data.get("cost", {})
+    conf = data.get("confidence", {})
+    flog.info("OCR extracted", context={
+        "file": filename,
+        "source": SOURCE,
+        "fields": data.get("fields"),
+        "reconciled": conf.get("reconciled"),
+        "model": usage.get("model"),
+        "input_tokens": usage.get("input_tokens"),
+        "output_tokens": usage.get("output_tokens"),
+        "total_tokens": usage.get("total_tokens"),
+        "cost_usd": cost.get("usd"),
+        "cost_inr": cost.get("inr"),
+        "duration_s": (data.get("timing") or {}).get("seconds"),
+    })
+
+
+class RateLimited(Exception):
+    """Transient: provider quota/rate limit. The file goes back to incoming/."""
+
+
+def _is_rate_limited(status_code, message) -> bool:
+    m = (message or "").lower()
+    return status_code == 429 or "429" in m or "quota" in m or "rate limit" in m or "resource_exhausted" in m
+
+
+def _call_ocr(path, trace_id):
+    _pace()  # keep under MAX_RPM
+    with open(path, "rb") as fh:
+        resp = requests.post(
+            config.OCR_API_URL,
+            files={"file": (path.name, fh, "application/pdf")},
+            data={"trace_id": trace_id, "source": SOURCE},
+            timeout=config.OCR_TIMEOUT,
+        )
+    try:
+        data = resp.json()
+    except ValueError:
+        data = {"success": False, "message": f"OCR API HTTP {resp.status_code} (non-JSON response)"}
+    if resp.status_code != 200 or not data.get("success"):
+        msg = data.get("message") or f"OCR API HTTP {resp.status_code}"
+        if _is_rate_limited(resp.status_code, msg):
+            raise RateLimited(msg)
+        raise RuntimeError(msg)
+    return data
+
+
+# filename -> how many times it has been rate-limited (drives backoff + give-up)
+_retries: dict = {}
+
+
+def _cooldown_for(attempt: int) -> int:
+    """Exponential backoff, capped."""
+    return min(config.COOLDOWN_SECONDS * (2 ** max(0, attempt - 1)), config.COOLDOWN_MAX_SECONDS)
+
+
+_last_request_at = 0.0
+
+
+def _pace():
+    """Space requests out to stay under MAX_RPM, so we don't trip a 429 at all."""
+    global _last_request_at
+    gap = config.MIN_REQUEST_GAP
+    if gap <= 0:
+        return
+    wait = gap - (time.time() - _last_request_at)
+    if wait > 0:
+        time.sleep(wait)
+    _last_request_at = time.time()
+
+
+def process_one(src):
+    """Returns "done" | "failed" | "rate_limited" (file returned to incoming/)."""
+    name = src.name
+    trace_id = uuid.uuid4().hex
+    flog = get_logger("ftp-ocr-processor").bind(trace_id=trace_id, source=SOURCE)
+    proc = _unique_dest(config.PROCESSING_DIR, name)
+    shutil.move(str(src), str(proc))
+    flog.info("Processing file", context={"file": name, "source": SOURCE})
+    try:
+        data = _call_ocr(proc, trace_id)
+        _log_extraction(flog, name, data)
+        dest = _unique_dest(config.DONE_DIR, name)
+        shutil.move(str(proc), str(dest))
+        _retries.pop(name, None)
+        flog.info("File done", context={"file": name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))})
+        return "done"
+
+    except RateLimited as e:
+        attempt = _retries.get(name, 0) + 1
+        _retries[name] = attempt
+        if attempt > config.MAX_RETRIES:
+            dest = _unique_dest(config.FAILED_DIR, name)
+            shutil.move(str(proc), str(dest))
+            _retries.pop(name, None)
+            flog.error("File failed after retries", error=e, context={
+                "file": name, "source": SOURCE, "attempts": attempt,
+                "reason": "rate_limited", "dest": str(dest.relative_to(config.STORAGE_DIR)),
+            })
+            return "failed"
+        # transient: put it BACK in incoming/ so it is retried after the cooldown
+        back = _unique_dest(config.INCOMING_DIR, name)
+        shutil.move(str(proc), str(back))
+        flog.warn("Rate limited — requeued", context={
+            "file": name, "source": SOURCE, "attempt": attempt,
+            "max_retries": config.MAX_RETRIES, "cooldown_s": _cooldown_for(attempt),
+            "detail": str(e)[:200],
+        })
+        return "rate_limited"
+
+    except Exception as e:
+        dest = _unique_dest(config.FAILED_DIR, name)
+        shutil.move(str(proc), str(dest))
+        _retries.pop(name, None)
+        flog.error("File failed", error=e, context={"file": name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))})
+        return "failed"
+
+
+def run_once() -> tuple:
+    """Returns (processed_count, cooldown_seconds). A non-zero cooldown means we
+    hit a provider rate limit and should pause before the next scan."""
+    config.ensure_dirs()
+    files = _candidates()
+    if not files:
+        return 0, 0
+    if config.MAX_PER_RUN > 0 and len(files) > config.MAX_PER_RUN:
+        log.info("Capping batch to MAX_PER_RUN", context={"found": len(files), "cap": config.MAX_PER_RUN})
+        files = files[: config.MAX_PER_RUN]
+    log.info("Scan found files", context={"count": len(files)})
+    n = 0
+    for f in files:
+        result = process_one(f)
+        n += 1
+        if result == "rate_limited":
+            # Stop this batch immediately — the whole provider is throttled, so
+            # trying the next file would just burn another 429.
+            attempt = _retries.get(f.name, 1)
+            cd = _cooldown_for(attempt)
+            log.warn("Cooling down after rate limit", context={"cooldown_s": cd, "remaining_files": len(files) - n})
+            return n, cd
+    return n, 0
+
+
+def run_watch():
+    config.ensure_dirs()
+    log.info("Processor watching", context={
+        "incoming": str(config.INCOMING_DIR),
+        "poll_interval_s": config.POLL_INTERVAL,
+        "ocr_url": config.OCR_API_URL,
+        "cooldown_s": config.COOLDOWN_SECONDS,
+        "max_retries": config.MAX_RETRIES,
+    })
+    while True:
+        cooldown = 0
+        try:
+            _, cooldown = run_once()
+        except Exception as e:
+            log.error("Scan error", error=e)
+        time.sleep(cooldown if cooldown else config.POLL_INTERVAL)
+
+
+if __name__ == "__main__":
+    mode = sys.argv[1] if len(sys.argv) > 1 else "--watch"
+    if mode == "--once":
+        n, cd = run_once()
+        log.info("Processed batch", context={"count": n, "cooldown_s": cd})
+    else:
+        run_watch()

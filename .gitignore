@@ -1,0 +1,11 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+storage/incoming/*
+storage/processing/*
+storage/done/*
+storage/failed/*
+!storage/**/.gitkeep
+.DS_Store
