@@ -68,6 +68,9 @@ def _log_extraction(flog, filename, data):
         "file": filename,
         "source": SOURCE,
         "fields": data.get("fields"),
+        # Full per-field confidence map, so the admin panel can show how sure the
+        # model was about each value — not just the reconciled flag.
+        "confidence": conf,
         "reconciled": conf.get("reconciled"),
         "model": usage.get("model"),
         "input_tokens": usage.get("input_tokens"),
