@@ -31,8 +31,20 @@ FTP_PASV_MAX = int(os.getenv("FTP_PASV_MAX", "30010"))
 # (Object storage removed — everything lives on the local filesystem.)
 
 # ---- OCR API (reuses BTS_Backend/app/ocr_api.py) ----
-OCR_API_URL = os.getenv("OCR_API_URL", "http://127.0.0.1:8090/extract")
+# Base URL of the BTS backend. The scheduler uses the SAME extraction endpoints
+# the web app does (upload -> poll status -> fetch result); there is no separate
+# OCR service any more.
+OCR_BASE_URL = os.getenv("OCR_BASE_URL", "http://127.0.0.1:5001").rstrip("/")
+OCR_UPLOAD_URL = f"{OCR_BASE_URL}/extract-invoice-upload"
+OCR_STATUS_URL = f"{OCR_BASE_URL}/invoice-extract-status"
+OCR_RESULT_URL = f"{OCR_BASE_URL}/invoice-extract-result"
 OCR_TIMEOUT = int(os.getenv("OCR_TIMEOUT", "180"))
+# Shared secret for machine auth (X-Service-Token). Must match OCR_SERVICE_TOKEN
+# in the backend's .env — those endpoints otherwise require a user JWT.
+OCR_SERVICE_TOKEN = os.getenv("OCR_SERVICE_TOKEN", "")
+# Polling the async extraction job
+OCR_POLL_INTERVAL = float(os.getenv("OCR_POLL_INTERVAL", "2"))
+OCR_POLL_TIMEOUT = int(os.getenv("OCR_POLL_TIMEOUT", "180"))
 
 # ---- Processor ----
 POLL_INTERVAL = int(os.getenv("POLL_INTERVAL", "5"))      # seconds between scans (--watch)
@@ -40,12 +52,14 @@ STABILITY_SECONDS = int(os.getenv("STABILITY_SECONDS", "5"))  # file must be idl
 ALLOWED_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
 
 # ---- Request pacing (stay under the provider's rate limits) ----
-# Gemini free tier is very restrictive (e.g. gemini-3.6-flash: 20 requests/DAY,
-# and a few RPM). Paid tier is far higher. Set MAX_RPM to your tier's
-# requests-per-minute and the processor spaces calls out accordingly, so the
-# cooldown path is only a safety net rather than the normal case.
+# Set MAX_RPM to the account's requests-per-minute; the processor spaces calls
+# 60/MAX_RPM apart so the cooldown path stays a safety net, not the normal case.
+# Default assumes a PAID tier (Tier 1 Flash ≈ 1,000 RPM). At that level pacing is
+# effectively off (60ms gap) and real throughput is bound by OCR latency instead:
+# files are processed sequentially at ~4.4 s each ≈ 13 invoices/min.
+# Drop this to single digits on the free tier, which is far more restrictive.
 # Token use is NOT the binding constraint: one invoice averages ~2.9k tokens.
-MAX_RPM = float(os.getenv("MAX_RPM", "10"))          # 0 = unlimited (no pacing)
+MAX_RPM = float(os.getenv("MAX_RPM", "1000"))        # 0 = unlimited (no pacing)
 MIN_REQUEST_GAP = (60.0 / MAX_RPM) if MAX_RPM > 0 else 0.0
 MAX_PER_RUN = int(os.getenv("MAX_PER_RUN", "0"))      # 0 = no cap; e.g. 20 to respect a daily quota
 

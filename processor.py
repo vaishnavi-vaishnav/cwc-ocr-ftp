@@ -60,22 +60,19 @@ def _unique_dest(dest_dir, name):
 
 
 def _log_extraction(flog, filename, data):
-    """One structured log line carrying the OCR extracted data + tokens + cost."""
-    usage = data.get("usage", {})
-    cost = data.get("cost", {})
+    """Log the extracted fields for this file.
+
+    Token usage and cost are NOT in this payload — the extraction endpoints return
+    only what the web app consumes (fields/confidence). The backend emits its own
+    'OCR extract completed' line carrying model/tokens/cost under the SAME
+    trace_id, so the admin panel still assembles one complete task."""
     conf = data.get("confidence", {})
     flog.info("OCR extracted", context={
         "file": filename,
         "source": SOURCE,
+        "invoice_id": data.get("invoice_id"),
         "fields": data.get("fields"),
         "reconciled": conf.get("reconciled"),
-        "model": usage.get("model"),
-        "input_tokens": usage.get("input_tokens"),
-        "output_tokens": usage.get("output_tokens"),
-        "total_tokens": usage.get("total_tokens"),
-        "cost_usd": cost.get("usd"),
-        "cost_inr": cost.get("inr"),
-        "duration_s": (data.get("timing") or {}).get("seconds"),
     })
 
 
@@ -88,25 +85,74 @@ def _is_rate_limited(status_code, message) -> bool:
     return status_code == 429 or "429" in m or "quota" in m or "rate limit" in m or "resource_exhausted" in m
 
 
+def _auth_headers() -> dict:
+    """Machine auth for the extraction endpoints (they otherwise need a user JWT)."""
+    h = {}
+    if config.OCR_SERVICE_TOKEN:
+        h["X-Service-Token"] = config.OCR_SERVICE_TOKEN
+    return h
+
+
+def _json_or_error(resp):
+    try:
+        return resp.json()
+    except ValueError:
+        return {"success": False, "message": f"OCR HTTP {resp.status_code} (non-JSON response)"}
+
+
 def _call_ocr(path, trace_id):
+    """Drive the backend's async extraction: upload -> poll status -> fetch result.
+    Returns the result payload ({fields, confidence, ...})."""
     _pace()  # keep under MAX_RPM
+
+    # 1. upload
     with open(path, "rb") as fh:
         resp = requests.post(
-            config.OCR_API_URL,
+            config.OCR_UPLOAD_URL,
             files={"file": (path.name, fh, "application/pdf")},
             data={"trace_id": trace_id, "source": SOURCE},
+            headers=_auth_headers(),
             timeout=config.OCR_TIMEOUT,
         )
-    try:
-        data = resp.json()
-    except ValueError:
-        data = {"success": False, "message": f"OCR API HTTP {resp.status_code} (non-JSON response)"}
-    if resp.status_code != 200 or not data.get("success"):
-        msg = data.get("message") or f"OCR API HTTP {resp.status_code}"
+    data = _json_or_error(resp)
+    if resp.status_code not in (200, 202) or not data.get("success"):
+        msg = data.get("message") or f"OCR upload HTTP {resp.status_code}"
         if _is_rate_limited(resp.status_code, msg):
             raise RateLimited(msg)
         raise RuntimeError(msg)
-    return data
+
+    invoice_id = data.get("invoice_id")
+    if not invoice_id:
+        raise RuntimeError("OCR upload returned no invoice_id")
+
+    # 2. poll until the background job finishes
+    deadline = time.time() + config.OCR_POLL_TIMEOUT
+    while True:
+        if time.time() > deadline:
+            raise RuntimeError(f"OCR extraction timed out after {config.OCR_POLL_TIMEOUT}s")
+        time.sleep(config.OCR_POLL_INTERVAL)
+        s = requests.get(f"{config.OCR_STATUS_URL}/{invoice_id}",
+                         headers=_auth_headers(), timeout=config.OCR_TIMEOUT)
+        sdata = _json_or_error(s)
+        if s.status_code != 200 or not sdata.get("success"):
+            raise RuntimeError(sdata.get("message") or f"OCR status HTTP {s.status_code}")
+        status = sdata.get("status")
+        if status == "extracted":
+            break
+        if status == "failed":
+            msg = sdata.get("error") or "extraction failed"
+            # Provider rate limits surface as the job error — treat as transient.
+            if _is_rate_limited(200, msg):
+                raise RateLimited(msg)
+            raise RuntimeError(msg)
+
+    # 3. fetch the extracted fields
+    r = requests.get(f"{config.OCR_RESULT_URL}/{invoice_id}",
+                     headers=_auth_headers(), timeout=config.OCR_TIMEOUT)
+    rdata = _json_or_error(r)
+    if r.status_code != 200 or not rdata.get("success"):
+        raise RuntimeError(rdata.get("message") or f"OCR result HTTP {r.status_code}")
+    return rdata
 
 
 # filename -> how many times it has been rate-limited (drives backoff + give-up)
