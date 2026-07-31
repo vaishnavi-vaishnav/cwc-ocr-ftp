@@ -88,6 +88,13 @@ def _is_rate_limited(status_code, message) -> bool:
     return status_code == 429 or "429" in m or "quota" in m or "rate limit" in m or "resource_exhausted" in m
 
 
+def _auth_headers() -> dict:
+    """/extract sits behind require_auth. The scheduler has no user JWT, so it
+    authenticates with the shared service token (allow-listed server-side to the
+    extraction endpoints only)."""
+    return {"X-Service-Token": config.OCR_SERVICE_TOKEN} if config.OCR_SERVICE_TOKEN else {}
+
+
 def _call_ocr(path, trace_id):
     _pace()  # keep under MAX_RPM
     with open(path, "rb") as fh:
@@ -95,6 +102,7 @@ def _call_ocr(path, trace_id):
             config.OCR_API_URL,
             files={"file": (path.name, fh, "application/pdf")},
             data={"trace_id": trace_id, "source": SOURCE},
+            headers=_auth_headers(),
             timeout=config.OCR_TIMEOUT,
         )
     try:
@@ -105,6 +113,13 @@ def _call_ocr(path, trace_id):
         msg = data.get("message") or f"OCR API HTTP {resp.status_code}"
         if _is_rate_limited(resp.status_code, msg):
             raise RateLimited(msg)
+        if resp.status_code in (401, 403):
+            # Misconfiguration, not a bad document — say so plainly instead of
+            # letting it read as an extraction failure.
+            hint = ("OCR_SERVICE_TOKEN is not set in this pipeline's .env"
+                    if not config.OCR_SERVICE_TOKEN
+                    else "token rejected — must match OCR_SERVICE_TOKEN in the backend's .env")
+            raise RuntimeError(f"Auth rejected by {config.OCR_API_URL} ({resp.status_code}): {msg}. {hint}")
         raise RuntimeError(msg)
     return data
 

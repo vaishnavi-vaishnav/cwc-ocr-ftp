@@ -31,8 +31,16 @@ FTP_PASV_MAX = int(os.getenv("FTP_PASV_MAX", "30010"))
 # (Object storage removed — everything lives on the local filesystem.)
 
 # ---- OCR API (reuses BTS_Backend/app/ocr_api.py) ----
-OCR_API_URL = os.getenv("OCR_API_URL", "http://127.0.0.1:8090/extract")
+# The single extraction endpoint on the BTS backend (POST /extract). It is
+# synchronous: one call returns fields, confidence, usage and cost.
+OCR_BASE_URL = os.getenv("OCR_BASE_URL", "http://127.0.0.1:5001").rstrip("/")
+OCR_API_URL = os.getenv("OCR_API_URL", f"{OCR_BASE_URL}/extract")
 OCR_TIMEOUT = int(os.getenv("OCR_TIMEOUT", "180"))
+
+# /extract is behind @require_auth. The scheduler is headless and has no user
+# JWT, so it presents a shared secret instead — must match OCR_SERVICE_TOKEN in
+# the backend's .env, where it is accepted only on the extraction endpoints.
+OCR_SERVICE_TOKEN = os.getenv("OCR_SERVICE_TOKEN", "")
 
 # ---- Processor ----
 POLL_INTERVAL = int(os.getenv("POLL_INTERVAL", "5"))      # seconds between scans (--watch)
