@@ -60,17 +60,28 @@ def _unique_dest(dest_dir, name):
 
 
 def _log_extraction(flog, filename, data):
-    """One structured log line carrying the OCR extracted data + tokens + cost."""
-    usage = data.get("usage", {})
-    cost = data.get("cost", {})
-    conf = data.get("confidence", {})
+    """One structured log line for the extracted document.
+
+    The context is a SUPERSET of the /extract response the web app receives:
+    every key the frontend gets is carried through under the same name, plus the
+    flattened extras this pipeline adds (file, reconciled, and the unpacked
+    token/cost values the admin panel reads directly). Nothing is dropped."""
+    usage = data.get("usage") or {}
+    cost = data.get("cost") or {}
+    conf = data.get("confidence") or {}
+    timing = data.get("timing") or {}
     flog.info("OCR extracted", context={
-        "file": filename,
-        "source": SOURCE,
+        # ---- same shape as the /extract response ----
+        "success": data.get("success"),
+        "filename": data.get("filename") or filename,
+        "source": data.get("source") or SOURCE,
         "fields": data.get("fields"),
-        # Full per-field confidence map, so the admin panel can show how sure the
-        # model was about each value — not just the reconciled flag.
-        "confidence": conf,
+        "confidence": conf,      # full per-field map (high/medium/low)
+        "usage": usage,          # model + token counts, as returned
+        "cost": cost,            # usd/inr + rate card, as returned
+        "timing": timing,
+        # ---- pipeline extras (kept: the admin panel reads these flattened) ----
+        "file": filename,
         "reconciled": conf.get("reconciled"),
         "model": usage.get("model"),
         "input_tokens": usage.get("input_tokens"),
@@ -78,7 +89,7 @@ def _log_extraction(flog, filename, data):
         "total_tokens": usage.get("total_tokens"),
         "cost_usd": cost.get("usd"),
         "cost_inr": cost.get("inr"),
-        "duration_s": (data.get("timing") or {}).get("seconds"),
+        "duration_s": timing.get("seconds"),
     })
 
 
