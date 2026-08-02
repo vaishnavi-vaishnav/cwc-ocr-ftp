@@ -16,6 +16,7 @@ import atexit
 import json
 import os
 import queue
+import subprocess
 import sys
 import threading
 import traceback
@@ -29,7 +30,27 @@ CLOUD_LOGS_ENABLED = os.getenv("CLOUD_LOGS_ENABLED", "true").lower() == "true"
 # Ingest endpoint (the Mock-Logging web-log-ingest bridge -> CloudWatch).
 INGEST_URL = os.getenv("LOG_INGEST_URL", "https://6c5akzhir5.execute-api.ap-south-1.amazonaws.com/")
 APP_ENV = os.getenv("APP_ENV", "dev")
-APP_VERSION = "ocr-v2"  # fixed for this pipeline; not deployment-specific
+
+
+def _running_version() -> str:
+    """The running checkout's short git SHA, so log lines tie back to the exact
+    code that produced them without a version string someone has to remember to
+    bump. No APP_VERSION to configure — whatever commit is checked out IS the
+    version. Falls back to 'unknown' outside a git checkout (e.g. a packaged
+    deploy with no .git directory)."""
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+            capture_output=True, text=True, timeout=2,
+        )
+        sha = out.stdout.strip()
+        return sha if out.returncode == 0 and sha else "unknown"
+    except Exception:
+        return "unknown"
+
+
+APP_VERSION = _running_version()
 LOG_LEVEL = os.getenv("LOG_LEVEL", "debug")
 LOG_STDOUT = os.getenv("LOG_STDOUT", "false").lower() == "true"  # keep console quiet by default
 _FLUSH_INTERVAL = float(os.getenv("LOG_FLUSH_INTERVAL", "1.5"))
