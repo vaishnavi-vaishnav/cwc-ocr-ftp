@@ -121,12 +121,15 @@ def _auth_headers() -> dict:
     return {"X-Service-Token": config.OCR_SERVICE_TOKEN} if config.OCR_SERVICE_TOKEN else {}
 
 
-def _call_ocr(path, trace_id):
+def _call_ocr(path, trace_id, display_name):
     _pace()  # keep under MAX_RPM
     with open(path, "rb") as fh:
         resp = requests.post(
             config.OCR_API_URL,
-            files={"file": (path.name, fh, "application/pdf")},
+            # Upload under the ORIGINAL filename, not path.name (which carries
+            # our task-id prefix) — /extract echoes this back as data.filename,
+            # and that's what lands in logs and the data-store record.
+            files={"file": (display_name, fh, "application/pdf")},
             data={"trace_id": trace_id, "source": SOURCE},
             headers=_auth_headers(),
             timeout=config.OCR_TIMEOUT,
@@ -190,7 +193,7 @@ def process_one(src):
     data_store.record_processing(task_id, display_name)
     flog.info("Processing file", context={"file": display_name, "source": SOURCE})
     try:
-        data = _call_ocr(proc, trace_id)
+        data = _call_ocr(proc, trace_id, display_name)
         _log_extraction(flog, display_name, data)
         dest = _unique_dest(config.DONE_DIR, name)
         shutil.move(str(proc), str(dest))
