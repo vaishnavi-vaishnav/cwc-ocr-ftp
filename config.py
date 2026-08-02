@@ -1,4 +1,11 @@
-"""Central config for the FTP → S3 → OCR pipeline. All values via env (.env)."""
+"""Central config for the FTP -> OCR pipeline.
+
+Deployment-specific values (hosts, ports, credentials, secrets) stay in .env.
+Tuning knobs that were settled during testing — pacing, retry/cooldown,
+timeouts — are hardcoded constants below instead: they don't vary per
+deployment, and a stray .env value silently overriding a tuned default was a
+recurring source of confusion. Change them here if they ever need to move.
+"""
 import os
 from pathlib import Path
 from dotenv import load_dotenv
@@ -30,39 +37,40 @@ FTP_PASV_MAX = int(os.getenv("FTP_PASV_MAX", "30010"))
 
 # (Object storage removed — everything lives on the local filesystem.)
 
-# ---- OCR API (reuses BTS_Backend/app/ocr_api.py) ----
-# The single extraction endpoint on the BTS backend (POST /extract). It is
-# synchronous: one call returns fields, confidence, usage and cost.
-OCR_BASE_URL = os.getenv("OCR_BASE_URL", "http://127.0.0.1:5001").rstrip("/")
-OCR_API_URL = os.getenv("OCR_API_URL", f"{OCR_BASE_URL}/extract")
-OCR_TIMEOUT = int(os.getenv("OCR_TIMEOUT", "180"))
+# ---- OCR API (BTS_Backend's /extract — app/ocr_api.py locally, or the main
+# backend app/build/views.py in production) ----
+# Base URL of the backend process; the request path is a fixed constant below,
+# never env-overridable, so the two can't drift apart or be misconfigured.
+FTP_BACKEND_API_URL = os.getenv("FTP_BACKEND_API_URL", "http://127.0.0.1:8090").rstrip("/")
+OCR_EXTRACT_PATH = "/extract"
+OCR_API_URL = f"{FTP_BACKEND_API_URL}{OCR_EXTRACT_PATH}"  # constructed, not read from env
 
-# /extract is behind @require_auth. The scheduler is headless and has no user
-# JWT, so it presents a shared secret instead — must match OCR_SERVICE_TOKEN in
-# the backend's .env, where it is accepted only on the extraction endpoints.
+# /extract is behind @require_user_or_service_auth. The scheduler is headless and
+# has no user JWT, so it presents a shared secret instead — must match
+# OCR_SERVICE_TOKEN in the backend's .env, where it is accepted only on the
+# extraction endpoints.
 OCR_SERVICE_TOKEN = os.getenv("OCR_SERVICE_TOKEN", "")
 
-# ---- Processor ----
-POLL_INTERVAL = int(os.getenv("POLL_INTERVAL", "5"))      # seconds between scans (--watch)
-STABILITY_SECONDS = int(os.getenv("STABILITY_SECONDS", "5"))  # file must be idle this long (avoids partial FTP uploads)
+# ---- Processor tuning (fixed — see module docstring) ----
+OCR_TIMEOUT = 180             # seconds to wait for one /extract call
+POLL_INTERVAL = 5             # seconds between incoming/ scans (--watch)
+STABILITY_SECONDS = 5         # file must be idle this long before pickup (avoids partial FTP uploads)
 ALLOWED_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
 
 # ---- Request pacing (stay under the provider's rate limits) ----
-# Gemini free tier is very restrictive (e.g. gemini-3.6-flash: 20 requests/DAY,
-# and a few RPM). Paid tier is far higher. Set MAX_RPM to your tier's
-# requests-per-minute and the processor spaces calls out accordingly, so the
-# cooldown path is only a safety net rather than the normal case.
-# Token use is NOT the binding constraint: one invoice averages ~2.9k tokens.
-MAX_RPM = float(os.getenv("MAX_RPM", "10"))          # 0 = unlimited (no pacing)
+# MAX_RPM assumes a paid tier; the processor spaces calls out accordingly so the
+# cooldown path below is a safety net rather than the normal case. Token use is
+# NOT the binding constraint: one invoice averages ~2.9k tokens.
+MAX_RPM = 1000                # 0 would mean unlimited (no pacing)
 MIN_REQUEST_GAP = (60.0 / MAX_RPM) if MAX_RPM > 0 else 0.0
-MAX_PER_RUN = int(os.getenv("MAX_PER_RUN", "0"))      # 0 = no cap; e.g. 20 to respect a daily quota
+MAX_PER_RUN = 0                # 0 = no cap per scan; set > 0 to respect a daily quota
 
 # ---- Rate-limit handling (transient 429 / quota exhaustion) ----
 # On a rate-limit the file is returned to incoming/ (NOT failed/) and the
 # processor sleeps for a cooldown that backs off on repeated hits.
-COOLDOWN_SECONDS = int(os.getenv("COOLDOWN_SECONDS", "60"))       # base cooldown
-COOLDOWN_MAX_SECONDS = int(os.getenv("COOLDOWN_MAX_SECONDS", "900"))  # cap (15 min)
-MAX_RETRIES = int(os.getenv("MAX_RETRIES", "5"))  # give up -> failed/ after this many rate-limited attempts
+COOLDOWN_SECONDS = 60          # base cooldown
+COOLDOWN_MAX_SECONDS = 900     # cap (15 min)
+MAX_RETRIES = 5                # give up -> failed/ after this many rate-limited attempts
 
 
 def ensure_dirs():

@@ -29,7 +29,7 @@ CLOUD_LOGS_ENABLED = os.getenv("CLOUD_LOGS_ENABLED", "true").lower() == "true"
 # Ingest endpoint (the Mock-Logging web-log-ingest bridge -> CloudWatch).
 INGEST_URL = os.getenv("LOG_INGEST_URL", "https://6c5akzhir5.execute-api.ap-south-1.amazonaws.com/")
 APP_ENV = os.getenv("APP_ENV", "dev")
-APP_VERSION = os.getenv("APP_VERSION", "ocr-v2")
+APP_VERSION = "ocr-v2"  # fixed for this pipeline; not deployment-specific
 LOG_LEVEL = os.getenv("LOG_LEVEL", "debug")
 LOG_STDOUT = os.getenv("LOG_STDOUT", "false").lower() == "true"  # keep console quiet by default
 _FLUSH_INTERVAL = float(os.getenv("LOG_FLUSH_INTERVAL", "1.5"))
