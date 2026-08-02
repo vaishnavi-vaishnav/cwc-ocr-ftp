@@ -1,0 +1,145 @@
+"""Local JSON-file record store for the employee FTP-inbox UI.
+
+The `storage/{incoming,processing,done,failed}` folders already ARE the
+status state machine (folder membership = status) and file mtime/ctime
+already give created/updated timestamps for free. The one thing that isn't
+on disk anywhere is the extraction result (fields/confidence/cost) once a
+file finishes — that's what this module persists, alongside a small index
+BTS_Backend can read in one shot for the list view.
+
+Layout under config.DATA_DIR:
+  index.json       - array of light summaries (task_id/filename/status/
+                     created_at/updated_at). The ONLY file the inbox list
+                     view needs to read — no directory scans, no opening
+                     every task's full record just to render a table.
+  tasks/<id>.json  - one full record per task. Written at done/failed with
+                     fields/confidence/usage/cost/timing; read on-demand by
+                     BTS_Backend when an employee opens Review.
+
+Every task is keyed by a short id assigned at FTP-receipt time (see
+ftp_server.py) and threaded through the whole lifecycle unchanged — the same
+id becomes the processor's log trace_id, so a record here, a task_id in the
+UI, and a trace_id in CloudWatch all refer to the same upload.
+
+All writes are atomic (temp file + os.replace) so a reader never sees a
+half-written file, and index.json updates take a file lock since
+ftp_server.py and processor.py are separate processes that can both write it.
+"""
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+import config
+
+
+def _now_iso() -> str:
+    n = datetime.now(timezone.utc)
+    return n.strftime("%Y-%m-%dT%H:%M:%S.") + f"{n.microsecond // 1000:03d}Z"
+
+
+def _atomic_write_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp-")
+    try:
+        with os.fdopen(fd, "w") as f:
+            json.dump(obj, f, default=str)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _task_path(task_id: str) -> Path:
+    return config.TASKS_DIR / f"{task_id}.json"
+
+
+def _read_task(task_id: str) -> dict | None:
+    p = _task_path(task_id)
+    if not p.exists():
+        return None
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _index_lock():
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    fh = open(config.DATA_DIR / ".index.lock", "a+")
+    fcntl.flock(fh, fcntl.LOCK_EX)
+    return fh
+
+
+def _update_index(task_id: str, fields: dict) -> None:
+    lock = _index_lock()
+    try:
+        entries = []
+        if config.DATA_DIR.joinpath("index.json").exists():
+            try:
+                entries = json.loads((config.DATA_DIR / "index.json").read_text())
+            except (OSError, ValueError):
+                entries = []
+        for e in entries:
+            if e.get("task_id") == task_id:
+                e.update(fields)
+                break
+        else:
+            entries.append({"task_id": task_id, **fields})
+        _atomic_write_json(config.DATA_DIR / "index.json", entries)
+    finally:
+        lock.close()
+
+
+def _write(task_id: str, status: str, filename: str, extra: dict | None = None) -> None:
+    now = _now_iso()
+    record = _read_task(task_id) or {"task_id": task_id, "filename": filename, "created_at": now}
+    record["filename"] = filename
+    record["status"] = status
+    record["updated_at"] = now
+    if extra:
+        record.update(extra)
+    _atomic_write_json(_task_path(task_id), record)
+    _update_index(task_id, {
+        "filename": record["filename"], "status": status,
+        "created_at": record["created_at"], "updated_at": now,
+    })
+
+
+def record_incoming(task_id: str, filename: str) -> None:
+    """A new file just landed via FTP (or the processor found one with no
+    prior record — e.g. dropped onto the filesystem directly)."""
+    _write(task_id, "incoming", filename)
+
+
+def record_processing(task_id: str, filename: str) -> None:
+    _write(task_id, "processing", filename)
+
+
+def record_requeued(task_id: str, filename: str) -> None:
+    """Sent back to incoming/ after a transient rate limit; created_at is
+    preserved (this is NOT a new upload)."""
+    _write(task_id, "incoming", filename)
+
+
+def record_done(task_id: str, filename: str, data: dict) -> None:
+    """data is the /extract response — same shape processor.py's
+    _log_extraction ships to CloudWatch, persisted here for Review."""
+    _write(task_id, "done", data.get("filename") or filename, {
+        "fields": data.get("fields"),
+        "confidence": data.get("confidence"),
+        "usage": data.get("usage"),
+        "cost": data.get("cost"),
+        "timing": data.get("timing"),
+    })
+
+
+def record_failed(task_id: str, filename: str, error_message: str) -> None:
+    _write(task_id, "failed", filename, {"error": str(error_message)[:500]})

@@ -8,12 +8,14 @@ Run:  python ftp_server.py
 Test: ftp -> host 127.0.0.1 port 2121, user/pass from .env, then `put invoice.pdf`
 """
 import os
+import uuid
 import logging
 from pyftpdlib.authorizers import DummyAuthorizer
 from pyftpdlib.handlers import FTPHandler
 from pyftpdlib.servers import FTPServer
 
 import config
+import data_store
 from cwc_logging import get_logger
 
 # Route our events through the structured logger; keep pyftpdlib's own chatter
@@ -24,7 +26,21 @@ log = get_logger("ftp-ocr-server")
 
 class DropHandler(FTPHandler):
     def on_file_received(self, file):
-        log.info("FTP file received", context={"path": os.path.basename(file)})
+        original_name = os.path.basename(file)
+        # Tag the file on disk with a short id (kept as the filename prefix)
+        # so the processor can thread the SAME id through processing/done/
+        # failed and into its log trace_id — one id, one record, no risk of
+        # two same-named uploads colliding in the inbox.
+        task_id = uuid.uuid4().hex[:12]
+        stored_path = os.path.join(os.path.dirname(file), f"{task_id}__{original_name}")
+        try:
+            os.rename(file, stored_path)
+        except OSError as e:
+            log.error("Failed to tag incoming file", error=e, context={"path": original_name})
+            task_id = None  # processor will assign a fresh id on pickup instead
+        log.info("FTP file received", context={"path": original_name})
+        if task_id:
+            data_store.record_incoming(task_id, original_name)
 
     def on_incomplete_file_received(self, file):
         log.warn("FTP incomplete upload discarded", context={"path": os.path.basename(file)})

@@ -16,13 +16,19 @@ BASE_DIR = Path(__file__).resolve().parent
 STORAGE_DIR = Path(os.getenv("STORAGE_DIR", BASE_DIR / "storage"))
 
 # Local working folders (the FTP drop zone + the sorted final-state folders).
-# NOTE: OCR extracted data is console-logged only (not persisted) for now.
 INCOMING_DIR = STORAGE_DIR / "incoming"     # FTP users drop PDFs here
 PROCESSING_DIR = STORAGE_DIR / "processing"  # in-flight
 DONE_DIR = STORAGE_DIR / "done"              # successfully processed (final)
 FAILED_DIR = STORAGE_DIR / "failed"          # errored (final)
 
 ALL_DIRS = [INCOMING_DIR, PROCESSING_DIR, DONE_DIR, FAILED_DIR]
+
+# Per-task JSON records (status + extracted fields/confidence once done) —
+# see data_store.py. BTS_Backend reads this same directory directly to serve
+# the employee FTP-inbox UI, so its path must be reachable from wherever
+# BTS_Backend runs (same host / shared mount in the current deployment).
+DATA_DIR = Path(os.getenv("FTP_DATA_DIR", BASE_DIR / "data"))
+TASKS_DIR = DATA_DIR / "tasks"
 
 # ---- FTP server ----
 # Rooted at the whole storage tree so the SAME FTP account is used both to
@@ -76,3 +82,4 @@ MAX_RETRIES = 5                # give up -> failed/ after this many rate-limited
 def ensure_dirs():
     for d in ALL_DIRS:
         d.mkdir(parents=True, exist_ok=True)
+    TASKS_DIR.mkdir(parents=True, exist_ok=True)

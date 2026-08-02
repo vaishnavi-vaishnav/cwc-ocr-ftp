@@ -8,4 +8,5 @@ storage/processing/*
 storage/done/*
 storage/failed/*
 !storage/**/.gitkeep
+data/
 .DS_Store
