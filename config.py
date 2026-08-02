@@ -24,9 +24,10 @@ FAILED_DIR = STORAGE_DIR / "failed"          # errored (final)
 ALL_DIRS = [INCOMING_DIR, PROCESSING_DIR, DONE_DIR, FAILED_DIR]
 
 # Per-task JSON records (status + extracted fields/confidence once done) —
-# see data_store.py. BTS_Backend reads this same directory directly to serve
-# the employee FTP-inbox UI, so its path must be reachable from wherever
-# BTS_Backend runs (same host / shared mount in the current deployment).
+# this pipeline's OWN local copy, see data_store.py. BTS_Backend does NOT
+# read this directory — it may run on a different host entirely, so the
+# pipeline instead PUSHES these same events to it (see backend_report.py).
+# This local copy is purely for whoever operates this pipeline.
 DATA_DIR = Path(os.getenv("FTP_DATA_DIR", BASE_DIR / "data"))
 TASKS_DIR = DATA_DIR / "tasks"
 

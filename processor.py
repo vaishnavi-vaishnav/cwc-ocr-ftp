@@ -25,6 +25,7 @@ import requests
 
 import config
 import data_store
+import backend_report
 from cwc_logging import get_logger
 
 log = get_logger("ftp-ocr-processor")
@@ -191,6 +192,7 @@ def process_one(src):
     proc = _unique_dest(config.PROCESSING_DIR, name)
     shutil.move(str(src), str(proc))
     data_store.record_processing(task_id, display_name)
+    backend_report.report(task_id, display_name, "processing")
     flog.info("Processing file", context={"file": display_name, "source": SOURCE})
     try:
         data = _call_ocr(proc, trace_id, display_name)
@@ -198,6 +200,9 @@ def process_one(src):
         dest = _unique_dest(config.DONE_DIR, name)
         shutil.move(str(proc), str(dest))
         data_store.record_done(task_id, display_name, data)
+        backend_report.report(task_id, display_name, "done", **{
+            k: data.get(k) for k in ("fields", "confidence", "usage", "cost", "timing")
+        })
         _retries.pop(name, None)
         flog.info("File done", context={"file": display_name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))})
         return "done"
@@ -209,6 +214,7 @@ def process_one(src):
             dest = _unique_dest(config.FAILED_DIR, name)
             shutil.move(str(proc), str(dest))
             data_store.record_failed(task_id, display_name, str(e))
+            backend_report.report(task_id, display_name, "failed", error=str(e)[:500])
             _retries.pop(name, None)
             flog.error("File failed after retries", error=e, context={
                 "file": display_name, "source": SOURCE, "attempts": attempt,
@@ -219,6 +225,7 @@ def process_one(src):
         back = _unique_dest(config.INCOMING_DIR, name)
         shutil.move(str(proc), str(back))
         data_store.record_requeued(task_id, display_name)
+        backend_report.report(task_id, display_name, "incoming")
         flog.warn("Rate limited — requeued", context={
             "file": display_name, "source": SOURCE, "attempt": attempt,
             "max_retries": config.MAX_RETRIES, "cooldown_s": _cooldown_for(attempt),
@@ -230,6 +237,7 @@ def process_one(src):
         dest = _unique_dest(config.FAILED_DIR, name)
         shutil.move(str(proc), str(dest))
         data_store.record_failed(task_id, display_name, str(e))
+        backend_report.report(task_id, display_name, "failed", error=str(e)[:500])
         _retries.pop(name, None)
         flog.error("File failed", error=e, context={"file": display_name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))})
         return "failed"

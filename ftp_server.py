@@ -16,6 +16,7 @@ from pyftpdlib.servers import FTPServer
 
 import config
 import data_store
+import backend_report
 from cwc_logging import get_logger
 
 # Route our events through the structured logger; keep pyftpdlib's own chatter
@@ -41,6 +42,7 @@ class DropHandler(FTPHandler):
         log.info("FTP file received", context={"path": original_name})
         if task_id:
             data_store.record_incoming(task_id, original_name)
+            backend_report.report(task_id, original_name, "incoming")
 
     def on_incomplete_file_received(self, file):
         log.warn("FTP incomplete upload discarded", context={"path": os.path.basename(file)})
