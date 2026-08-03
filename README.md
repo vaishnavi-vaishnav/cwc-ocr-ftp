@@ -44,15 +44,33 @@ source .venv/bin/activate
 python ftp_server.py            # ftp://<host>:2121  user=cwcftp pass=cwcftp123
 ```
 
-**Terminal 2 — processor** (continuous watch):
+**Terminal 2 — processor** (schedules itself, scans every 5s):
 ```bash
 source .venv/bin/activate
-python processor.py             # or: python processor.py --once  (for cron)
+python processor.py             # or: python processor.py --once  (single pass, for debugging)
 ```
 
-## Cron (instead of --watch)
-```cron
-* * * * * cd /path/to/ftp-ocr-pipeline && .venv/bin/python processor.py --once >> storage/cron.log 2>&1
+## Scheduling
+The processor **owns its own schedule**. `run_watch()` scans `incoming/` on a
+fixed `POLL_INTERVAL` (5s) cadence for as long as the process is alive — there is
+no OS cron entry, no EventBridge rule, no Lambda, nothing external to trigger or
+configure. Just keep the process running.
+
+- The cadence is a **fixed grid**, so a slow scan doesn't make every later scan
+  progressively late; if a scan overruns its slot the missed ticks are skipped
+  (logged as `Scan overran its slot`) rather than fired back-to-back.
+- On a provider rate-limit the loop backs off for the cooldown instead, then
+  resumes the normal cadence.
+- `SIGINT`/`SIGTERM` shut it down **gracefully**: the in-flight scan finishes
+  first, so no PDF is stranded in `processing/`. That makes it safe to run under
+  systemd / launchd / a container with automatic restart.
+
+```ini
+# systemd example — restart on failure, stop cleanly on SIGTERM
+[Service]
+WorkingDirectory=/path/to/ftp-ocr-pipeline
+ExecStart=/path/to/ftp-ocr-pipeline/.venv/bin/python processor.py
+Restart=always
 ```
 
 ## Upload a PDF (test)

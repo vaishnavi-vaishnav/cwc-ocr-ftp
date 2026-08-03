@@ -10,12 +10,19 @@ Flow per file:
 No object storage — everything stays on the local filesystem. Logs go to the
 centralized ingest endpoint (see cwc_logging.py), not the console.
 
+Scheduling lives HERE, in this process — a fixed POLL_INTERVAL cadence driven
+by run_watch(). Nothing external drives it: no OS cron, no EventBridge/Lambda,
+no external trigger of any kind. Run it as a long-lived service
+(systemd/launchd, a container, or just a terminal) and it schedules itself.
+
 Run modes:
-  python processor.py            # continuous watch loop (poll every POLL_INTERVAL s)
+  python processor.py            # continuous watch loop (scans every POLL_INTERVAL s)
   python processor.py --watch    # same as above
-  python processor.py --once     # single pass then exit (use from cron)
+  python processor.py --once     # single pass then exit (manual / debugging)
 """
+import signal
 import sys
+import threading
 import time
 import uuid
 import shutil
@@ -268,8 +275,32 @@ def run_once() -> tuple:
     return n, 0
 
 
+# Set by SIGINT/SIGTERM so a scan in flight finishes before we exit, instead
+# of being killed mid-file with a PDF stranded in processing/.
+_stopping = threading.Event()
+
+
+def _install_signal_handlers():
+    def _stop(signum, _frame):
+        log.info("Shutdown requested", context={"signal": signal.Signals(signum).name})
+        _stopping.set()
+
+    try:
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, _stop)
+    except ValueError:
+        # Only the main thread may install handlers. If run_watch() is driven
+        # from a worker thread, whoever owns the main thread is responsible for
+        # setting _stopping — don't take the loop down over it.
+        log.debug("Signal handlers not installed (not the main thread)")
+
+
 def run_watch():
+    """The scheduler. Scans incoming/ on a fixed POLL_INTERVAL cadence for as
+    long as the process lives — this loop IS the cron, there is nothing
+    external to configure or trigger."""
     config.ensure_dirs()
+    _install_signal_handlers()
     log.info("Processor watching", context={
         "incoming": str(config.INCOMING_DIR),
         "poll_interval_s": config.POLL_INTERVAL,
@@ -277,13 +308,36 @@ def run_watch():
         "cooldown_s": config.COOLDOWN_SECONDS,
         "max_retries": config.MAX_RETRIES,
     })
-    while True:
+    next_tick = time.monotonic()
+    while not _stopping.is_set():
         cooldown = 0
         try:
             _, cooldown = run_once()
         except Exception as e:
             log.error("Scan error", error=e)
-        time.sleep(cooldown if cooldown else config.POLL_INTERVAL)
+
+        if cooldown:
+            # Provider throttled us — hold off from now, ignoring the cadence.
+            next_tick = time.monotonic() + cooldown
+        else:
+            # Advance on a fixed grid so a slow scan doesn't make every later
+            # scan progressively late. If a scan overran one or more slots,
+            # skip the missed ones rather than firing back-to-back to catch up.
+            now = time.monotonic()
+            missed = 0
+            while next_tick <= now:
+                next_tick += config.POLL_INTERVAL
+                missed += 1
+            if missed > 1:
+                log.warn("Scan overran its slot", context={
+                    "skipped_scans": missed - 1,
+                    "poll_interval_s": config.POLL_INTERVAL,
+                })
+
+        # Interruptible sleep: a shutdown signal wakes us immediately.
+        _stopping.wait(max(0.0, next_tick - time.monotonic()))
+
+    log.info("Processor stopped")
 
 
 if __name__ == "__main__":
