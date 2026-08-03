@@ -3,10 +3,13 @@ venv/
 __pycache__/
 *.pyc
 .env
+# Runtime contents of the file store — invoices, task records and consume
+# markers. Only the folder skeleton is tracked.
 storage/incoming/*
 storage/processing/*
 storage/done/*
 storage/failed/*
+storage/consumed/*
+storage/data/*
 !storage/**/.gitkeep
-data/
 .DS_Store
