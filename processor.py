@@ -3,12 +3,14 @@ Processor: watches the local FTP drop folder, runs OCR, sorts files locally.
 
 Flow per file:
   storage/incoming/<f>  --(stable?)-->  storage/processing/<f>
-    -> POST to the BTS_Backend OCR API (reuses build/extraction.py, Gemini)
-    -> emit a structured log (fields + tokens + INR cost) to Mock-Logging / CloudWatch
+    -> POST to the BTS_Backend OCR API (reuses build/extraction.py)
+    -> write the result to storage/data/tasks/<task_id>.json (see data_store.py)
     -> success: move to storage/done/<f>   |   failure: move to storage/failed/<f>
 
-No object storage — everything stays on the local filesystem. Logs go to the
-centralized ingest endpoint (see cwc_logging.py), not the console.
+This pipeline is the single source of truth. It pushes nothing: BTS_Backend and
+the admin panel both READ storage/data/ and the PDFs back over this repo's own
+FTP server, so neither keeps a copy. Everything stays on the local filesystem —
+no object storage.
 
 Scheduling lives HERE, in this process — a fixed POLL_INTERVAL cadence driven
 by run_watch(). Nothing external drives it: no OS cron, no EventBridge/Lambda,
@@ -32,7 +34,6 @@ import requests
 
 import config
 import data_store
-import backend_report
 from cwc_logging import get_logger
 
 log = get_logger("ftp-ocr-processor")
@@ -209,7 +210,6 @@ def process_one(src):
     # BTS_Backend RETRs it over FTP by this path to preview it.
     proc_path = _storage_path(proc)
     data_store.record_processing(task_id, display_name, proc_path)
-    backend_report.report(task_id, display_name, "processing", storage_path=proc_path)
     flog.info("Processing file", context={"file": display_name, "source": SOURCE})
     try:
         data = _call_ocr(proc, trace_id, display_name)
@@ -218,9 +218,6 @@ def process_one(src):
         shutil.move(str(proc), str(dest))
         done_path = _storage_path(dest)
         data_store.record_done(task_id, display_name, data, done_path)
-        backend_report.report(task_id, display_name, "done", storage_path=done_path, **{
-            k: data.get(k) for k in ("fields", "confidence", "usage", "cost", "timing")
-        })
         _retries.pop(name, None)
         flog.info("File done", context={"file": display_name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))})
         return "done"
@@ -233,7 +230,6 @@ def process_one(src):
             shutil.move(str(proc), str(dest))
             failed_path = _storage_path(dest)
             data_store.record_failed(task_id, display_name, str(e), failed_path)
-            backend_report.report(task_id, display_name, "failed", error=str(e)[:500], storage_path=failed_path)
             _retries.pop(name, None)
             flog.error("File failed after retries", error=e, context={
                 "file": display_name, "source": SOURCE, "attempts": attempt,
@@ -245,7 +241,6 @@ def process_one(src):
         shutil.move(str(proc), str(back))
         back_path = _storage_path(back)
         data_store.record_requeued(task_id, display_name, back_path)
-        backend_report.report(task_id, display_name, "incoming", storage_path=back_path)
         flog.warn("Rate limited — requeued", context={
             "file": display_name, "source": SOURCE, "attempt": attempt,
             "max_retries": config.MAX_RETRIES, "cooldown_s": _cooldown_for(attempt),
@@ -258,7 +253,6 @@ def process_one(src):
         shutil.move(str(proc), str(dest))
         failed_path = _storage_path(dest)
         data_store.record_failed(task_id, display_name, str(e), failed_path)
-        backend_report.report(task_id, display_name, "failed", error=str(e)[:500], storage_path=failed_path)
         _retries.pop(name, None)
         flog.error("File failed", error=e, context={"file": display_name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))})
         return "failed"

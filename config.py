@@ -21,15 +21,22 @@ PROCESSING_DIR = STORAGE_DIR / "processing"  # in-flight
 DONE_DIR = STORAGE_DIR / "done"              # successfully processed (final)
 FAILED_DIR = STORAGE_DIR / "failed"          # errored (final)
 
-ALL_DIRS = [INCOMING_DIR, PROCESSING_DIR, DONE_DIR, FAILED_DIR]
-
 # Per-task JSON records (status + extracted fields/confidence once done) —
-# this pipeline's OWN local copy, see data_store.py. BTS_Backend does NOT
-# read this directory — it may run on a different host entirely, so the
-# pipeline instead PUSHES these same events to it (see backend_report.py).
-# This local copy is purely for whoever operates this pipeline.
-DATA_DIR = Path(os.getenv("FTP_DATA_DIR", BASE_DIR / "data"))
+# see data_store.py. This pipeline is the single source of truth for them:
+# BTS_Backend and the admin panel both read these files over FTP rather than
+# keeping copies, so this lives INSIDE the FTP root deliberately. Not
+# separately configurable for that reason — pointing it outside STORAGE_DIR
+# would make it unreachable and silently break both consumers.
+DATA_DIR = STORAGE_DIR / "data"
 TASKS_DIR = DATA_DIR / "tasks"
+
+# Markers written by BTS_Backend (over FTP, write-scoped account) once an
+# employee has actually submitted an invoice built from a task, so it drops
+# out of the inbox. Owned by this pipeline so the state survives a backend
+# redeploy.
+CONSUMED_DIR = STORAGE_DIR / "consumed"
+
+ALL_DIRS = [INCOMING_DIR, PROCESSING_DIR, DONE_DIR, FAILED_DIR, CONSUMED_DIR]
 
 # ---- FTP server ----
 # Rooted at the whole storage tree so the SAME FTP account is used both to
@@ -40,13 +47,20 @@ FTP_USER = os.getenv("FTP_USER", "cwcftp")
 FTP_PASSWORD = os.getenv("FTP_PASSWORD", "cwcftp123")
 FTP_ROOT = STORAGE_DIR
 
-# Second, READ-ONLY account for service consumers (BTS_Backend fetches the
-# original PDF over FTP so the review modal can preview it). Deliberately not
-# the upload account above: this one can list and download but not write,
-# rename or delete, so a compromised backend can't destroy invoices.
+# Second, READ-ONLY account for service consumers (BTS_Backend and the admin
+# panel read task records and original PDFs over FTP). Deliberately not the
+# upload account above: this one can list and download but not write, rename
+# or delete, so a compromised consumer can't destroy invoices.
 # Left unset = the account simply isn't created.
 FTP_READ_USER = os.getenv("FTP_READ_USER", "cwcread")
 FTP_READ_PASSWORD = os.getenv("FTP_READ_PASSWORD", "")
+
+# Third account, write-scoped to CONSUMED_DIR only, used by BTS_Backend to mark
+# a task as submitted. Rooted at that one folder and cannot delete or rename,
+# so the worst this credential can do is leave junk in consumed/ — it can't
+# reach an invoice.
+FTP_MARK_USER = os.getenv("FTP_MARK_USER", "cwcmark")
+FTP_MARK_PASSWORD = os.getenv("FTP_MARK_PASSWORD", "")
 FTP_PASV_MIN = int(os.getenv("FTP_PASV_MIN", "30000"))
 FTP_PASV_MAX = int(os.getenv("FTP_PASV_MAX", "30010"))
 
@@ -92,3 +106,4 @@ def ensure_dirs():
     for d in ALL_DIRS:
         d.mkdir(parents=True, exist_ok=True)
     TASKS_DIR.mkdir(parents=True, exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
