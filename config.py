@@ -39,6 +39,14 @@ FTP_PORT = int(os.getenv("FTP_PORT", "2121"))
 FTP_USER = os.getenv("FTP_USER", "cwcftp")
 FTP_PASSWORD = os.getenv("FTP_PASSWORD", "cwcftp123")
 FTP_ROOT = STORAGE_DIR
+
+# Second, READ-ONLY account for service consumers (BTS_Backend fetches the
+# original PDF over FTP so the review modal can preview it). Deliberately not
+# the upload account above: this one can list and download but not write,
+# rename or delete, so a compromised backend can't destroy invoices.
+# Left unset = the account simply isn't created.
+FTP_READ_USER = os.getenv("FTP_READ_USER", "cwcread")
+FTP_READ_PASSWORD = os.getenv("FTP_READ_PASSWORD", "")
 FTP_PASV_MIN = int(os.getenv("FTP_PASV_MIN", "30000"))
 FTP_PASV_MAX = int(os.getenv("FTP_PASV_MAX", "30010"))
 

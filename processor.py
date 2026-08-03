@@ -70,6 +70,13 @@ def _candidates():
     return out
 
 
+def _storage_path(path) -> str:
+    """Path relative to the FTP root, e.g. "done/ab12__invoice.pdf". This is
+    exactly what BTS_Backend passes to RETR when fetching the PDF to preview,
+    so it must stay relative to STORAGE_DIR (which is the FTP root)."""
+    return str(path.relative_to(config.STORAGE_DIR))
+
+
 def _unique_dest(dest_dir, name):
     dest = dest_dir / name
     if not dest.exists():
@@ -198,16 +205,20 @@ def process_one(src):
     flog = get_logger("ftp-ocr-processor").bind(trace_id=trace_id, source=SOURCE)
     proc = _unique_dest(config.PROCESSING_DIR, name)
     shutil.move(str(src), str(proc))
-    data_store.record_processing(task_id, display_name)
-    backend_report.report(task_id, display_name, "processing")
+    # Report the path after every move: the file changes folder as it goes, and
+    # BTS_Backend RETRs it over FTP by this path to preview it.
+    proc_path = _storage_path(proc)
+    data_store.record_processing(task_id, display_name, proc_path)
+    backend_report.report(task_id, display_name, "processing", storage_path=proc_path)
     flog.info("Processing file", context={"file": display_name, "source": SOURCE})
     try:
         data = _call_ocr(proc, trace_id, display_name)
         _log_extraction(flog, display_name, data)
         dest = _unique_dest(config.DONE_DIR, name)
         shutil.move(str(proc), str(dest))
-        data_store.record_done(task_id, display_name, data)
-        backend_report.report(task_id, display_name, "done", **{
+        done_path = _storage_path(dest)
+        data_store.record_done(task_id, display_name, data, done_path)
+        backend_report.report(task_id, display_name, "done", storage_path=done_path, **{
             k: data.get(k) for k in ("fields", "confidence", "usage", "cost", "timing")
         })
         _retries.pop(name, None)
@@ -220,8 +231,9 @@ def process_one(src):
         if attempt > config.MAX_RETRIES:
             dest = _unique_dest(config.FAILED_DIR, name)
             shutil.move(str(proc), str(dest))
-            data_store.record_failed(task_id, display_name, str(e))
-            backend_report.report(task_id, display_name, "failed", error=str(e)[:500])
+            failed_path = _storage_path(dest)
+            data_store.record_failed(task_id, display_name, str(e), failed_path)
+            backend_report.report(task_id, display_name, "failed", error=str(e)[:500], storage_path=failed_path)
             _retries.pop(name, None)
             flog.error("File failed after retries", error=e, context={
                 "file": display_name, "source": SOURCE, "attempts": attempt,
@@ -231,8 +243,9 @@ def process_one(src):
         # transient: put it BACK in incoming/ so it is retried after the cooldown
         back = _unique_dest(config.INCOMING_DIR, name)
         shutil.move(str(proc), str(back))
-        data_store.record_requeued(task_id, display_name)
-        backend_report.report(task_id, display_name, "incoming")
+        back_path = _storage_path(back)
+        data_store.record_requeued(task_id, display_name, back_path)
+        backend_report.report(task_id, display_name, "incoming", storage_path=back_path)
         flog.warn("Rate limited — requeued", context={
             "file": display_name, "source": SOURCE, "attempt": attempt,
             "max_retries": config.MAX_RETRIES, "cooldown_s": _cooldown_for(attempt),
@@ -243,8 +256,9 @@ def process_one(src):
     except Exception as e:
         dest = _unique_dest(config.FAILED_DIR, name)
         shutil.move(str(proc), str(dest))
-        data_store.record_failed(task_id, display_name, str(e))
-        backend_report.report(task_id, display_name, "failed", error=str(e)[:500])
+        failed_path = _storage_path(dest)
+        data_store.record_failed(task_id, display_name, str(e), failed_path)
+        backend_report.report(task_id, display_name, "failed", error=str(e)[:500], storage_path=failed_path)
         _retries.pop(name, None)
         flog.error("File failed", error=e, context={"file": display_name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))})
         return "failed"

@@ -113,33 +113,39 @@ def _write(task_id: str, status: str, filename: str, extra: dict | None = None) 
     })
 
 
-def record_incoming(task_id: str, filename: str) -> None:
+def record_incoming(task_id: str, filename: str, storage_path: str | None = None) -> None:
     """A new file just landed via FTP (or the processor found one with no
     prior record — e.g. dropped onto the filesystem directly)."""
-    _write(task_id, "incoming", filename)
+    _write(task_id, "incoming", filename, {"storage_path": storage_path} if storage_path else None)
 
 
-def record_processing(task_id: str, filename: str) -> None:
-    _write(task_id, "processing", filename)
+def record_processing(task_id: str, filename: str, storage_path: str | None = None) -> None:
+    _write(task_id, "processing", filename, {"storage_path": storage_path} if storage_path else None)
 
 
-def record_requeued(task_id: str, filename: str) -> None:
+def record_requeued(task_id: str, filename: str, storage_path: str | None = None) -> None:
     """Sent back to incoming/ after a transient rate limit; created_at is
     preserved (this is NOT a new upload)."""
-    _write(task_id, "incoming", filename)
+    _write(task_id, "incoming", filename, {"storage_path": storage_path} if storage_path else None)
 
 
-def record_done(task_id: str, filename: str, data: dict) -> None:
+def record_done(task_id: str, filename: str, data: dict, storage_path: str | None = None) -> None:
     """data is the /extract response — same shape processor.py's
     _log_extraction ships to CloudWatch, persisted here for Review."""
-    _write(task_id, "done", data.get("filename") or filename, {
+    extra = {
         "fields": data.get("fields"),
         "confidence": data.get("confidence"),
         "usage": data.get("usage"),
         "cost": data.get("cost"),
         "timing": data.get("timing"),
-    })
+    }
+    if storage_path:
+        extra["storage_path"] = storage_path
+    _write(task_id, "done", data.get("filename") or filename, extra)
 
 
-def record_failed(task_id: str, filename: str, error_message: str) -> None:
-    _write(task_id, "failed", filename, {"error": str(error_message)[:500]})
+def record_failed(task_id: str, filename: str, error_message: str, storage_path: str | None = None) -> None:
+    extra = {"error": str(error_message)[:500]}
+    if storage_path:
+        extra["storage_path"] = storage_path
+    _write(task_id, "failed", filename, extra)

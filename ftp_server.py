@@ -10,6 +10,7 @@ Test: ftp -> host 127.0.0.1 port 2121, user/pass from .env, then `put invoice.pd
 import os
 import uuid
 import logging
+from pathlib import Path
 from pyftpdlib.authorizers import DummyAuthorizer
 from pyftpdlib.handlers import FTPHandler
 from pyftpdlib.servers import FTPServer
@@ -41,8 +42,12 @@ class DropHandler(FTPHandler):
             task_id = None  # processor will assign a fresh id on pickup instead
         log.info("FTP file received", context={"path": original_name})
         if task_id:
-            data_store.record_incoming(task_id, original_name)
-            backend_report.report(task_id, original_name, "incoming")
+            # Path relative to the FTP root, so BTS_Backend can RETR this exact
+            # file over the same FTP server to preview it. It's reported again
+            # at every transition, since the file moves between folders.
+            storage_path = str(Path(stored_path).relative_to(config.STORAGE_DIR))
+            data_store.record_incoming(task_id, original_name, storage_path)
+            backend_report.report(task_id, original_name, "incoming", storage_path=storage_path)
 
     def on_incomplete_file_received(self, file):
         log.warn("FTP incomplete upload discarded", context={"path": os.path.basename(file)})
@@ -61,6 +66,18 @@ def build_server() -> FTPServer:
         config.FTP_USER, config.FTP_PASSWORD, str(config.FTP_ROOT),
         perm="elradfmwMT",
     )
+    # Read-only account for service consumers (BTS_Backend fetching the original
+    # PDF to preview). "elr" = change dir, list, retrieve — no write, rename or
+    # delete, so this account can't damage the invoice store.
+    if config.FTP_READ_PASSWORD:
+        authorizer.add_user(
+            config.FTP_READ_USER, config.FTP_READ_PASSWORD, str(config.FTP_ROOT),
+            perm="elr",
+        )
+        log.info("Read-only FTP account enabled", context={"user": config.FTP_READ_USER})
+    else:
+        log.warn("FTP_READ_PASSWORD not set — read-only account disabled; "
+                 "BTS_Backend will not be able to fetch PDFs for preview")
     handler = DropHandler
     handler.authorizer = authorizer
     handler.banner = "CWC invoice FTP. Upload PDFs to /incoming; retrieve from /done or /failed."
