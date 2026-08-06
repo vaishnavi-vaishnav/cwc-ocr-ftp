@@ -13,3 +13,5 @@ storage/consumed/*
 storage/data/*
 !storage/**/.gitkeep
 .DS_Store
+
+storage/Sample invoices for testing/

@@ -70,7 +70,7 @@ FTP_PASV_MAX = int(os.getenv("FTP_PASV_MAX", "30010"))
 # backend app/build/views.py in production) ----
 # Base URL of the backend process; the request path is a fixed constant below,
 # never env-overridable, so the two can't drift apart or be misconfigured.
-FTP_BACKEND_API_URL = os.getenv("FTP_BACKEND_API_URL", "http://127.0.0.1:8090").rstrip("/")
+FTP_BACKEND_API_URL = os.getenv("FTP_BACKEND_API_URL", "http://127.0.0.1:5001").rstrip("/")
 OCR_EXTRACT_PATH = "/extract"
 OCR_API_URL = f"{FTP_BACKEND_API_URL}{OCR_EXTRACT_PATH}"  # constructed, not read from env
 
