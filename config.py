@@ -102,6 +102,46 @@ COOLDOWN_MAX_SECONDS = 900     # cap (15 min)
 MAX_RETRIES = 5                # give up -> failed/ after this many rate-limited attempts
 
 
+# ---- Database Configuration (CWCBTS - same as BTS_Backend) ----
+DB_HOST = os.getenv("DB_HOST", "10.1.0.34")
+DB_PORT = int(os.getenv("DB_PORT", "1433"))
+DB_NAME = os.getenv("DB_NAME", "CWCBTS")
+DB_USER = os.getenv("DB_USER", "cwconborddev")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "Cwcadmin@321")
+DB_DRIVER = os.getenv("DB_DRIVER", "ODBC Driver 18 for SQL Server")
+
+# Build connection string
+DB_CONNECTION_STRING = (
+    f"DRIVER={DB_DRIVER};"
+    f"SERVER={DB_HOST};"
+    f"DATABASE={DB_NAME};"
+    f"UID={DB_USER};"
+    f"PWD={DB_PASSWORD};"
+    f"TrustServerCertificate=yes;"
+)
+
+# ---- SAP OData Configuration ----
+SAP_BASE_URL = os.getenv("SAP_BASE_URL", "https://portal.erpcwc.com")
+SAP_USER = os.getenv("SAP_USER", "DS4_BTP")
+SAP_PASSWORD = os.getenv("SAP_PASSWORD", "Password920@ds4")
+SAP_CLIENT_ID = os.getenv("SAP_CLIENT_ID", "120")
+SAP_TIMEOUT = int(os.getenv("SAP_TIMEOUT", "30"))
+SAP_RETRIES = int(os.getenv("SAP_RETRIES", "3"))
+
+# ---- AWS S3 Configuration ----
+AWS_S3_BUCKET = os.getenv("AWS_S3_BUCKET", "cwcerp-accenture-dev-bucket")
+AWS_S3_REGION = os.getenv("AWS_S3_BUCKET_REGION", "ap-south-1")
+AWS_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY", "")
+AWS_SECRET_KEY = os.getenv("AWS_ACCESS_SECRET_KEY", "")
+
+# ---- Email Configuration ----
+SMTP_SERVER = os.getenv("SMTP_SERVER", "smtp.sendgrid.net")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USERNAME = os.getenv("SMTP_USERNAME", "apikey")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SENDER_EMAIL = os.getenv("SENDER_EMAIL", "notifications@erpcwc.com")
+
+
 def ensure_dirs():
     for d in ALL_DIRS:
         d.mkdir(parents=True, exist_ok=True)
