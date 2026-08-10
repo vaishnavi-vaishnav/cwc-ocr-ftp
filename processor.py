@@ -36,7 +36,7 @@ import config
 import data_store
 from cwc_logging import get_logger
 
-log = get_logger("ftp-ocr-processor")
+log = get_logger("cwc-ocr-ftp")
 SOURCE = "ftp"  # everything this processor picks up arrived via FTP
 
 
@@ -203,7 +203,7 @@ def process_one(src):
         # its record now, at pickup, instead of at FTP receipt.
         task_id = uuid.uuid4().hex[:12]
     trace_id = task_id  # same id: data-store record, log trace_id, on-disk prefix
-    flog = get_logger("ftp-ocr-processor").bind(trace_id=trace_id, source=SOURCE)
+    flog = get_logger("cwc-ocr-ftp").bind(trace_id=trace_id, source=SOURCE)
     proc = _unique_dest(config.PROCESSING_DIR, name)
     shutil.move(str(src), str(proc))
     # Report the path after every move: the file changes folder as it goes, and
