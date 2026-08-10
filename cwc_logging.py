@@ -6,7 +6,7 @@ which validates them and writes them into CloudWatch.
 
 Zero external deps (urllib). Usage:
     from cwc_logging import get_logger
-    log = get_logger("ftp-ocr-processor")
+    log = get_logger("cwc-ocr-ftp")
     log.info("OCR extracted", context={"file": name, "cost_inr": 0.19})
     log.error("OCR failed", error=exc, context={"file": name})
 """
