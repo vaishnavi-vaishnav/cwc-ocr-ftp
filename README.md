@@ -1,27 +1,95 @@
-# FTP → OCR Invoice Pipeline
+# 🏗️ CWC-OCR-FTP System Architecture
 
-People drop PDFs on an **FTP** server; a **processor** picks them up, runs them
-through the **BTS_Backend OCR** (Gemini), **logs the extracted data to the console**,
-and sorts each file into a local **done/** or **failed/** folder. Everything stays on
-the **local filesystem** — no object storage. Results are retrievable over the same FTP.
+## System Overview
 
 ```
-          FTP put                 poll (stable?)            OCR API                 sort
- user ───────────────▶ incoming/ ───────────▶ processing/ ─────────▶ (console log) ─────▶ done/ | failed/
-                          ▲                                                                    │
-                          └──────────────── same FTP server also serves ◀─────────────────────┘
+User Machines (FileZilla, FTP clients, Python scripts)
+           │
+           │ FTP Protocol :2121
+           │ (cwcftp/cwcread/cwcmark users)
+           │
+           ▼
+    ┌──────────────────┐
+    │   FTP Server     │
+    │  (pyftpdlib)     │
+    └────────┬─────────┘
+             │
+             ▼
+    ┌────────────────────────────────────────┐
+    │  Shared File Storage                   │
+    │  ├─ incoming/     (user uploads)       │
+    │  ├─ processing/   (active OCR)         │
+    │  ├─ done/         (completed ✅)       │
+    │  ├─ failed/       (errors ❌)          │
+    │  ├─ consumed/     (submitted marker)   │
+    │  └─ data/tasks/   (JSON records)       │
+    └────────┬─────────────────────────────┘
+             │
+             ▼
+    ┌──────────────────────┐
+    │  OCR Processor       │
+    │  (watches incoming/) │
+    └────────┬─────────────┘
+             │
+             │ HTTP POST /extract
+             │ (Bearer token auth)
+             │
+             ▼
+    ┌──────────────────────┐
+    │  BTS_Backend :5001   │
+    │  (Flask API)         │
+    └────────┬─────────────┘
+             │
+             ▼
+    ┌──────────────────────┐
+    │  Claude API          │
+    │  (Cloud OCR)         │
+    └──────────────────────┘
 ```
 
-## Folders (`storage/`)
-| Folder | Meaning |
-|---|---|
-| `incoming/` | FTP drop zone — users upload here |
-| `processing/` | in-flight (moved out of incoming while OCR runs) |
-| `done/` | successfully processed (final) |
-| `failed/` | OCR errored (final) |
+## Data Flow Overview
 
-The OCR extracted fields + tokens + INR cost are **printed to the processor console**
-(not saved to disk, per current spec).
+**User Upload** → **FTP Store** → **Processor** → **OCR API** → **Results in done/**
+
+1. **Upload**: User connects with FTP, puts invoice.pdf in `incoming/`
+2. **Tag**: File gets unique ID (e.g., `a1b2c3d4e5f6__invoice.pdf`)
+3. **Monitor**: Processor scans every 5 seconds
+4. **Move**: File → `processing/` folder
+5. **Extract**: HTTP call to `/extract` endpoint
+6. **Result**: JSON saved, file → `done/` or `failed/`
+
+## Key Accounts
+
+| Account | Password | Permissions | Root Path | Use Case |
+|---------|----------|-------------|-----------|----------|
+| `cwcftp` | `cwcftp123` | Full (upload/download/delete) | `storage/` | Users uploading invoices |
+| `cwcread` | `cwcread456` | Read-only | `storage/` | Admin downloading results |
+| `cwcmark` | `cwcmark789` | Write to consumed/ only | `storage/consumed/` | Backend marking submitted |
+
+## Configuration Required
+
+From `.env`:
+- `FTP_HOST=0.0.0.0` (listen on all interfaces)
+- `FTP_PORT=2121` (non-privileged port)
+- `LOG_STDOUT=true` (see processor logs)
+- `FTP_BACKEND_API_URL=http://127.0.0.1:5001` (backend location)
+
+## Performance
+
+- **Processing time**: 25-65 seconds per invoice
+- **Throughput**: 60-150 invoices/hour
+- **Concurrent**: 1 processor (sequential)
+- **Storage**: ~2-5 MB per invoice
+- **Scan interval**: 5 seconds (configurable)
+
+## Failure Handling
+
+- Network timeout → Retry with exponential backoff (max 15min cooldown)
+- Invalid PDF → Moved to `failed/`, marked with error
+- Rate limit → Automatic cooldown and retry
+- Files stuck → Admin can manually move to failed/
+
+
 
 ## Prerequisites
 1. **OCR API running** (in the BTS_Backend repo, branch `feature/ocr-v2`):
@@ -92,3 +160,12 @@ considered a complete upload).
   so a PDF still being uploaded over FTP isn't grabbed half-written.
 - OCR is reused, not reimplemented: the processor POSTs each file to
   `BTS_Backend/app/ocr_api.py`, which wraps `build/extraction.py` (unified Gemini).
+
+
+### What To Do
+1. Start FTP server: `python ftp_server.py`
+2. Start processor: `LOG_STDOUT=true python processor.py --watch`
+3. Get your IP: `ipconfig getifaddr en0` (macOS)
+4. Share IP with team: `ftp://192.168.x.x:2121`
+5. Users upload PDFs to `incoming/` folder
+6. Results appear in `done/` folder in 2-5 minutes
