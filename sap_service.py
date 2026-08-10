@@ -23,36 +23,75 @@ class SAPService:
         self.client_id = client_id
         self.timeout = timeout
         self.retries = retries
-        self.vendor_service_url = os.getenv("SAP_VENDOR_SERVICE_URL")
+        self.vendor_service_url = os.getenv("SAP_VENDOR_LOOKUP_URL")
+        
 
     def _make_request(self, url: str, params: Dict = None) -> Optional[Dict]:
         """Make HTTP GET request with retries"""
+        import time
+
         for attempt in range(self.retries):
             try:
-                logger.info(f"Calling SAP: {url} (Attempt {attempt + 1}/{self.retries})")
+                # Construct full URL
+                full_url = url
+                if params:
+                    param_str = "&".join([f"{k}={v}" for k, v in params.items()])
+                    full_url = f"{url}?{param_str}"
 
+                # Log request
+                logger.info(f"📤 SAP API REQUEST: {full_url}")
+
+                # Make the request
+                request_start_time = time.time()
                 response = requests.get(
                     url,
                     params=params,
                     auth=self.auth,
                     headers={"Accept": "application/json"},
-                    timeout=self.timeout
+                    timeout=self.timeout,
                 )
+                request_duration = time.time() - request_start_time
 
-                response.raise_for_status()
-                return response.json()
+                # Check for HTTP errors
+                try:
+                    response.raise_for_status()
+                except requests.exceptions.HTTPError:
+                    logger.error(f"❌ HTTP {response.status_code}: {response.text[:200]}")
+                    if attempt == self.retries - 1:
+                        return None
+                    continue
+
+                # Parse and log response
+                response_data = response.json()
+                response_str = str(response_data)[:300]
+                logger.info(f"📥 SAP API RESPONSE ({response.status_code}, {request_duration:.2f}s): {response_str}")
+
+                logger.info(f"✅ SUCCESS: SAP vendor lookup completed")
+                return response_data
 
             except requests.exceptions.Timeout:
-                logger.warning(f"⏱️  SAP timeout (attempt {attempt + 1})")
+                logger.warning(f"⏱️  TIMEOUT (Attempt {attempt + 1}/{self.retries}): {url}")
                 if attempt == self.retries - 1:
                     logger.error("❌ SAP timeout - max retries exceeded")
                     return None
 
-            except requests.exceptions.RequestException as e:
-                logger.error(f"❌ SAP request failed: {str(e)}")
+            except requests.exceptions.ConnectionError as conn_err:
+                logger.error(f"🔌 CONNECTION ERROR (Attempt {attempt + 1}/{self.retries}): {str(conn_err)[:100]}")
+                if attempt == self.retries - 1:
+                    logger.error("❌ Connection failed - max retries exceeded")
+                    return None
+
+            except requests.exceptions.RequestException as req_err:
+                logger.error(f"❌ REQUEST EXCEPTION (Attempt {attempt + 1}/{self.retries}): {str(req_err)[:100]}")
                 if attempt == self.retries - 1:
                     return None
 
+            except Exception as e:
+                logger.error(f"💥 UNEXPECTED ERROR (Attempt {attempt + 1}/{self.retries}): {type(e).__name__}: {str(e)[:100]}")
+                if attempt == self.retries - 1:
+                    return None
+
+        logger.error(f"❌ All {self.retries} retry attempts exhausted")
         return None
 
     def get_vendor_details_by_gst_or_pan(self, gst_number: str = None, pan_number: str = None) -> Optional[Dict]:
@@ -81,9 +120,9 @@ class SAPService:
             # Try GST first
             if gst_number:
                 logger.info(f"🔍 Looking up vendor by GST: {gst_number}")
-                url = f"{self.vendor_service_url}/vendorGSTSet"
+                url = f"{self.vendor_service_url}"
                 params = {
-                    "$filter": f"gst_number eq '{gst_number}'",
+                    "$filter": f"taxNumber eq '{gst_number}'",
                     "$format": "json",
                     "sap-client": self.client_id
                 }
@@ -99,9 +138,9 @@ class SAPService:
             # Fallback to PAN
             if pan_number:
                 logger.info(f"🔍 Looking up vendor by PAN: {pan_number}")
-                url = f"{self.vendor_service_url}/vendorPANSet"
+                url = f"{self.vendor_service_url}"
                 params = {
-                    "$filter": f"pan_number eq '{pan_number}'",
+                    "$filter": f"pan eq '{pan_number}'",
                     "$format": "json",
                     "sap-client": self.client_id
                 }

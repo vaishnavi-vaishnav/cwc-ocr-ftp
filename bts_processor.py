@@ -59,10 +59,12 @@ class BTSInvoiceProcessor:
             # STEP 2: Lookup vendor details via GST/PAN
             # (Single SAP call returns vendor code + details + PO)
             # ============================================
-            logger.info("🔍 Step 2-4: Lookup vendor via GST/PAN (single SAP call)...")
+            gst_number=ocr_data.get('vendorGST')
+            pan_number=ocr_data.get('vendorPAN')
+            logger.info(f"🔍 Step 2-4: Lookup vendor via GST/PAN (single SAP call) fetched GST={gst_number} | PAN={pan_number}")
             vendor_details = self.sap.get_vendor_details_by_gst_or_pan(
-                gst_number=ocr_data.get('vendorGST'),
-                pan_number=ocr_data.get('vendorPAN')
+                gst_number=gst_number,
+                pan_number=pan_number
             )
 
             if not vendor_details:

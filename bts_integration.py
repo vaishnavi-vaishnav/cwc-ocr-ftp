@@ -108,7 +108,7 @@ def process_with_bts(file_path: str, ocr_data: Dict) -> Optional[Dict]:
             'invoiceAmount': extracted_fields.get('invoice_amount') or extracted_fields.get('invoiceAmount'),
             'invoiceDate': extracted_fields.get('invoice_date') or extracted_fields.get('invoiceDate'),
             'vendorName': extracted_fields.get('vendor_name') or extracted_fields.get('vendorName'),
-            'vendorGST': extracted_fields.get('vendor_gst') or extracted_fields.get('vendorGST'),
+            'vendorGST': extracted_fields.get('vendor_gstin') or extracted_fields.get('vendorGST'),
             'vendorPAN': extracted_fields.get('vendor_pan') or extracted_fields.get('vendorPAN'),
             'lineItems': extracted_fields.get('line_items') or extracted_fields.get('lineItems') or [],
             'consigneeUserId': extracted_fields.get('consignee_user_id') or extracted_fields.get('consigneeUserId')

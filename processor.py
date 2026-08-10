@@ -29,6 +29,7 @@ import time
 import uuid
 import shutil
 from datetime import datetime, timezone
+import logging
 
 import requests
 
@@ -36,7 +37,40 @@ import config
 import data_store
 from cwc_logging import get_logger
 
+# Try to import bts_integration; if database dependencies fail, we'll skip it
+bts_integration = None
+try:
+    import bts_integration  # For post-OCR BTS processing with SAP vendor lookup
+except ImportError as e:
+    log = get_logger("cwc-ocr-ftp")
+    log.warn(f"⚠️  BTS integration unavailable (missing dependency: {str(e)}). Will skip BTS processing.")
+    bts_integration = None
+
+# ═══════════════════════════════════════════════════════════════════════════
+# CONFIGURE PYTHON LOGGING TO SHOW EVERYTHING TO CONSOLE
+# ═══════════════════════════════════════════════════════════════════════════
+logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    stream=sys.stdout,
+    force=True
+)
+
+# Suppress verbose debug logs from third-party libraries
+logging.getLogger("botocore").setLevel(logging.WARNING)
+logging.getLogger("boto3").setLevel(logging.WARNING)
+logging.getLogger("urllib3").setLevel(logging.WARNING)
+logging.getLogger("requests").setLevel(logging.WARNING)
+
 log = get_logger("cwc-ocr-ftp")
+
+# ═══════════════════════════════════════════════════════════════════════════
+# DEBUG: Print to ensure logging is working
+# ═══════════════════════════════════════════════════════════════════════════
+print("\n" + "="*80, flush=True)
+print("🚀 PROCESSOR STARTED - LOGGING ENABLED", flush=True)
+print("="*80 + "\n", flush=True)
+sys.stdout.flush()
 SOURCE = "ftp"  # everything this processor picks up arrived via FTP
 
 
@@ -212,8 +246,45 @@ def process_one(src):
     data_store.record_processing(task_id, display_name, proc_path)
     flog.info("Processing file", context={"file": display_name, "source": SOURCE})
     try:
+        # ═══════════════════════════════════════════════════════════════════════════
+        # STEP 1: Call OCR API to extract invoice data
+        # ═══════════════════════════════════════════════════════════════════════════
         data = _call_ocr(proc, trace_id, display_name)
         _log_extraction(flog, display_name, data)
+
+        # ═══════════════════════════════════════════════════════════════════════════
+        # STEP 2: Extract and log GST/PAN (vendor identification for SAP lookup)
+        # ═══════════════════════════════════════════════════════════════════════════
+        fields = data.get("fields") or {}
+        vendor_gstin = fields.get("vendor_gstin")
+        vendor_pan = fields.get("vendor_pan")
+
+        # Priority: GST over PAN
+        vendor_id = vendor_gstin if vendor_gstin else vendor_pan
+        vendor_id_type = "GST" if vendor_gstin else ("PAN" if vendor_pan else "NONE")
+
+        flog.info(f"🔍 Vendor Identification - GST: {vendor_gstin} | PAN: {vendor_pan} | Using: {vendor_id_type} ({vendor_id})")
+
+        # ═══════════════════════════════════════════════════════════════════════════
+        # STEP 3: Call BTS Processing (vendor lookup via SAP, DB insert, etc.)
+        # ═══════════════════════════════════════════════════════════════════════════
+        if bts_integration:
+            flog.info("🔄 Starting BTS processing flow (vendor lookup, DB insert, notifications)")
+            try:
+                bts_result = bts_integration.process_with_bts(str(proc), data)
+                flog.info("✅ BTS processing completed", context={"bts_result": bts_result})
+            except Exception as bts_error:
+                # Log BTS error but don't fail the entire pipeline
+                flog.error("⚠️ BTS processing failed (file still saved to done/)",
+                          error=bts_error,
+                          context={"file": display_name, "error_type": type(bts_error).__name__})
+                # Continue to save the file anyway
+        else:
+            flog.info("⏭️  BTS integration not available (skipping vendor lookup, DB insert, notifications)")
+
+        # ═══════════════════════════════════════════════════════════════════════════
+        # STEP 4: Move file to done/ and update records
+        # ═══════════════════════════════════════════════════════════════════════════
         dest = _unique_dest(config.DONE_DIR, name)
         shutil.move(str(proc), str(dest))
         done_path = _storage_path(dest)
