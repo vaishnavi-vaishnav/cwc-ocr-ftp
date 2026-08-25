@@ -266,7 +266,32 @@ def process_one(src):
         flog.info(f"🔍 Vendor Identification - GST: {vendor_gstin} | PAN: {vendor_pan} | Using: {vendor_id_type} ({vendor_id})")
 
         # ═══════════════════════════════════════════════════════════════════════════
-        # STEP 3: Call BTS Processing (vendor lookup via SAP, DB insert, etc.)
+        # STEP 3: Check for duplicate invoices based on bill_number or invoice_number
+        # ═══════════════════════════════════════════════════════════════════════════
+        invoice_number = fields.get("invoice_number")
+        bill_number = fields.get("bill_number")
+
+        duplicate_match = data_store.check_duplicate(invoice_number, bill_number)
+        if duplicate_match:
+            # Duplicate found - move to duplicate/ folder
+            flog.warn("📋 Duplicate invoice detected!", context={
+                "invoice_number": invoice_number,
+                "bill_number": bill_number,
+                "existing_task_id": duplicate_match.get("task_id"),
+                "existing_filename": duplicate_match.get("filename")
+            })
+            dest = _unique_dest(config.DUPLICATE_DIR, name)
+            shutil.move(str(proc), str(dest))
+            dup_path = _storage_path(dest)
+            data_store.record_duplicate(task_id, display_name, data, dup_path)
+            _retries.pop(name, None)
+            flog.info("File marked as duplicate", context={
+                "file": display_name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))
+            })
+            return "duplicate"
+
+        # ═══════════════════════════════════════════════════════════════════════════
+        # STEP 4: Call BTS Processing (vendor lookup via SAP, DB insert, etc.)
         # ═══════════════════════════════════════════════════════════════════════════
         if bts_integration:
             flog.info("🔄 Starting BTS processing flow (vendor lookup, DB insert, notifications)")
@@ -283,7 +308,7 @@ def process_one(src):
             flog.info("⏭️  BTS integration not available (skipping vendor lookup, DB insert, notifications)")
 
         # ═══════════════════════════════════════════════════════════════════════════
-        # STEP 4: Move file to done/ and update records
+        # STEP 5: Move file to done/ and update records
         # ═══════════════════════════════════════════════════════════════════════════
         dest = _unique_dest(config.DONE_DIR, name)
         shutil.move(str(proc), str(dest))

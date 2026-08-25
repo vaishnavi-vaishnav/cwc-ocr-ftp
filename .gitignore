@@ -11,6 +11,7 @@ storage/done/*
 storage/failed/*
 storage/consumed/*
 storage/data/*
+storage/duplicate/*
 !storage/**/.gitkeep
 .DS_Store
 

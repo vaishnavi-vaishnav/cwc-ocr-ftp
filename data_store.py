@@ -149,3 +149,61 @@ def record_failed(task_id: str, filename: str, error_message: str, storage_path:
     if storage_path:
         extra["storage_path"] = storage_path
     _write(task_id, "failed", filename, extra)
+
+
+def record_duplicate(task_id: str, filename: str, data: dict, storage_path: str | None = None) -> None:
+    """Mark a file as a duplicate based on invoice_number or bill_number."""
+    extra = {
+        "fields": data.get("fields"),
+        "confidence": data.get("confidence"),
+        "usage": data.get("usage"),
+        "cost": data.get("cost"),
+        "timing": data.get("timing"),
+    }
+    if storage_path:
+        extra["storage_path"] = storage_path
+    _write(task_id, "duplicate", data.get("filename") or filename, extra)
+
+
+def check_duplicate(invoice_number: str | None, bill_number: str | None) -> dict | None:
+    """Check if invoice_number or bill_number already exists in done/ folder.
+
+    Returns: dict with matching task if found, None otherwise
+    """
+    if not invoice_number and not bill_number:
+        return None
+
+    try:
+        index_path = config.DATA_DIR / "index.json"
+        if not index_path.exists():
+            return None
+
+        entries = json.loads(index_path.read_text())
+
+        for entry in entries:
+            # Only check done invoices
+            if entry.get("status") != "done":
+                continue
+
+            # Read the full task record to get extracted fields
+            task_id = entry.get("task_id")
+            if not task_id:
+                continue
+
+            task = _read_task(task_id)
+            if not task:
+                continue
+
+            fields = task.get("fields") or {}
+            existing_invoice_num = fields.get("invoice_number")
+            existing_bill_num = fields.get("bill_number")
+
+            # Check if either invoice_number or bill_number matches
+            if invoice_number and existing_invoice_num and invoice_number.lower().strip() == existing_invoice_num.lower().strip():
+                return task
+            if bill_number and existing_bill_num and bill_number.lower().strip() == existing_bill_num.lower().strip():
+                return task
+
+        return None
+    except (OSError, ValueError, json.JSONDecodeError):
+        return None

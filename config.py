@@ -20,6 +20,7 @@ INCOMING_DIR = STORAGE_DIR / "incoming"     # FTP users drop PDFs here
 PROCESSING_DIR = STORAGE_DIR / "processing"  # in-flight
 DONE_DIR = STORAGE_DIR / "done"              # successfully processed (final)
 FAILED_DIR = STORAGE_DIR / "failed"          # errored (final)
+DUPLICATE_DIR = STORAGE_DIR / "duplicate"    # duplicate invoices (final)
 
 # Per-task JSON records (status + extracted fields/confidence once done) —
 # see data_store.py. This pipeline is the single source of truth for them:
@@ -36,7 +37,7 @@ TASKS_DIR = DATA_DIR / "tasks"
 # redeploy.
 CONSUMED_DIR = STORAGE_DIR / "consumed"
 
-ALL_DIRS = [INCOMING_DIR, PROCESSING_DIR, DONE_DIR, FAILED_DIR, CONSUMED_DIR]
+ALL_DIRS = [INCOMING_DIR, PROCESSING_DIR, DONE_DIR, FAILED_DIR, DUPLICATE_DIR, CONSUMED_DIR]
 
 # ---- FTP server ----
 # Rooted at the whole storage tree so the SAME FTP account is used both to
@@ -80,26 +81,29 @@ OCR_API_URL = f"{FTP_BACKEND_API_URL}{OCR_EXTRACT_PATH}"  # constructed, not rea
 # extraction endpoints.
 OCR_SERVICE_TOKEN = os.getenv("OCR_SERVICE_TOKEN", "")
 
-# ---- Processor tuning (fixed — see module docstring) ----
-OCR_TIMEOUT = 180             # seconds to wait for one /extract call
-POLL_INTERVAL = 5             # seconds between incoming/ scans (--watch)
-STABILITY_SECONDS = 5         # file must be idle this long before pickup (avoids partial FTP uploads)
-ALLOWED_EXTS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+# ---- Processor tuning (read from .env) ----
+OCR_TIMEOUT = int(os.getenv("OCR_TIMEOUT", "180"))             # seconds to wait for one /extract call
+POLL_INTERVAL = int(os.getenv("POLL_INTERVAL", "5"))             # seconds between incoming/ scans (--watch)
+STABILITY_SECONDS = int(os.getenv("STABILITY_SECONDS", "5"))         # file must be idle this long before pickup (avoids partial FTP uploads)
 
-# ---- Request pacing (stay under the provider's rate limits) ----
+# Allowed file extensions (read from .env, comma-separated)
+_allowed_exts_str = os.getenv("ALLOWED_FILE_EXTENSIONS", "pdf")
+ALLOWED_EXTS = {f'.{ext.strip()}' for ext in _allowed_exts_str.split(',')}
+
+# ---- Request pacing (read from .env) ----
 # MAX_RPM assumes a paid tier; the processor spaces calls out accordingly so the
 # cooldown path below is a safety net rather than the normal case. Token use is
 # NOT the binding constraint: one invoice averages ~2.9k tokens.
-MAX_RPM = 1000                # 0 would mean unlimited (no pacing)
+MAX_RPM = int(os.getenv("MAX_RPM", "1000"))                # 0 would mean unlimited (no pacing)
 MIN_REQUEST_GAP = (60.0 / MAX_RPM) if MAX_RPM > 0 else 0.0
-MAX_PER_RUN = 0                # 0 = no cap per scan; set > 0 to respect a daily quota
+MAX_PER_RUN = int(os.getenv("MAX_PER_RUN", "0"))                # 0 = no cap per scan; set > 0 to respect a daily quota
 
-# ---- Rate-limit handling (transient 429 / quota exhaustion) ----
+# ---- Rate-limit handling (read from .env) ----
 # On a rate-limit the file is returned to incoming/ (NOT failed/) and the
 # processor sleeps for a cooldown that backs off on repeated hits.
-COOLDOWN_SECONDS = 60          # base cooldown
-COOLDOWN_MAX_SECONDS = 900     # cap (15 min)
-MAX_RETRIES = 5                # give up -> failed/ after this many rate-limited attempts
+COOLDOWN_SECONDS = int(os.getenv("COOLDOWN_SECONDS", "60"))          # base cooldown
+COOLDOWN_MAX_SECONDS = int(os.getenv("COOLDOWN_MAX_SECONDS", "900"))     # cap (15 min)
+MAX_RETRIES = int(os.getenv("MAX_RETRIES", "5"))                # give up -> failed/ after this many rate-limited attempts
 
 
 # ---- Database Configuration (CWCBTS - same as BTS_Backend) ----
