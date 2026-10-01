@@ -23,7 +23,7 @@ if [ ! -f "ftp_server.py" ]; then
     exit 1
 fi
 
-echo "✅ Found cwc-ocr-ftp directory"
+echo "Found cwc-ocr-ftp directory"
 echo ""
 
 # ============================================================================
@@ -44,14 +44,14 @@ echo ""
 echo "📝 Setting up virtual environment..."
 if [ ! -d "venv" ]; then
     python3 -m venv venv
-    echo "   ✅ Created venv/"
+    echo "   Created venv/"
 else
-    echo "   ✅ venv/ already exists"
+    echo "   venv/ already exists"
 fi
 
 # Activate virtual environment
 source venv/bin/activate
-echo "   ✅ Virtual environment activated"
+echo "   Virtual environment activated"
 echo ""
 
 # ============================================================================
@@ -61,7 +61,7 @@ echo "📝 Installing dependencies..."
 pip install -q --upgrade pip setuptools wheel
 pip install -q -r requirements.txt
 
-echo "   ✅ Dependencies installed:"
+echo "   Dependencies installed:"
 echo "      - pyftpdlib (FTP server)"
 echo "      - requests (HTTP client)"
 echo "      - python-dotenv (environment config)"
@@ -78,7 +78,7 @@ mkdir -p storage/failed
 mkdir -p storage/consumed
 mkdir -p storage/data/tasks
 
-echo "   ✅ Created storage structure:"
+echo "   Created storage structure:"
 echo "      storage/"
 echo "      ├── incoming/     (users upload here)"
 echo "      ├── processing/   (in-flight)"
@@ -103,7 +103,7 @@ FTP_HOST=$(grep "^FTP_HOST" .env | cut -d= -f2 | tr -d ' ')
 FTP_PORT=$(grep "^FTP_PORT" .env | cut -d= -f2 | tr -d ' ')
 LOG_STDOUT=$(grep "^LOG_STDOUT" .env | cut -d= -f2 | tr -d ' ')
 
-echo "   ✅ Configuration loaded:"
+echo "   Configuration loaded:"
 echo "      FTP_HOST: $FTP_HOST"
 echo "      FTP_PORT: $FTP_PORT"
 echo "      LOG_STDOUT: $LOG_STDOUT"
@@ -130,7 +130,7 @@ BACKEND_URL=$(grep "^FTP_BACKEND_API_URL" .env | cut -d= -f2 | tr -d ' ')
 
 if command -v curl &> /dev/null; then
     if curl -s "$BACKEND_URL/health" > /dev/null 2>&1; then
-        echo "   ✅ Backend is running: $BACKEND_URL"
+        echo "   Backend is running: $BACKEND_URL"
     else
         echo "⚠️  Warning: Cannot reach backend at $BACKEND_URL"
         echo "   Make sure BTS_Backend is running:"
@@ -157,7 +157,7 @@ else
     NETWORK_IP="127.0.0.1"
 fi
 
-echo "   ✅ Network IP: $NETWORK_IP"
+echo "   Network IP: $NETWORK_IP"
 echo "   Team members should connect to: ftp://$NETWORK_IP:$FTP_PORT"
 echo ""
 
@@ -168,7 +168,7 @@ echo "📝 Testing FTP server..."
 
 # Try to start and immediately stop it
 timeout 3 python ftp_server.py 2>&1 | grep -i "listening\|error" || true
-echo "   ✅ FTP server startup verified"
+echo "   FTP server startup verified"
 echo ""
 
 # ============================================================================
@@ -193,7 +193,7 @@ echo "Press Ctrl+C to stop all services"
 wait
 EOF
 chmod +x run_services.sh
-echo "   ✅ Created run_services.sh (start both services)"
+echo "   Created run_services.sh (start both services)"
 
 # Script 2: start_ftp.sh - Start only FTP
 cat > start_ftp.sh << 'EOF'
@@ -203,7 +203,7 @@ source venv/bin/activate 2>/dev/null || true
 python ftp_server.py
 EOF
 chmod +x start_ftp.sh
-echo "   ✅ Created start_ftp.sh (FTP only)"
+echo "   Created start_ftp.sh (FTP only)"
 
 # Script 3: start_processor.sh - Start only processor
 cat > start_processor.sh << 'EOF'
@@ -213,7 +213,7 @@ source venv/bin/activate 2>/dev/null || true
 LOG_STDOUT=true python processor.py --watch
 EOF
 chmod +x start_processor.sh
-echo "   ✅ Created start_processor.sh (Processor only)"
+echo "   Created start_processor.sh (Processor only)"
 
 echo ""
 
@@ -221,7 +221,7 @@ echo ""
 # 10. Summary and Next Steps
 # ============================================================================
 echo "╔════════════════════════════════════════════════════════════════╗"
-echo "║              ✅ Setup Complete!                               ║"
+echo "║              Setup Complete!                               ║"
 echo "╚════════════════════════════════════════════════════════════════╝"
 echo ""
 echo "🚀 To start the FTP invoice processing system:"
@@ -255,7 +255,7 @@ echo "   ──────────────"
 echo "   Quick Start:  See QUICK_START_DEPLOYMENT.md"
 echo "   Full Guide:   See DEPLOYMENT_GUIDE.md"
 echo ""
-echo "✅ Next Steps:"
+echo "Next Steps:"
 echo "   ─────────────"
 echo "   1. Ensure BTS_Backend is running"
 echo "   2. Run './run_services.sh' or use Option B"

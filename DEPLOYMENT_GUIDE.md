@@ -408,7 +408,7 @@ ftp.quit()
 
 ---
 
-## ✅ Deployment Checklist
+## Deployment Checklist
 
 - [ ] Server machine selected & powered on
 - [ ] Network connectivity tested
@@ -489,15 +489,15 @@ rm -rf storage/done/*
 ## 🎯 Your Goal
 **Enable team members to upload invoices via FTP and automatically extract data using Claude AI**
 
-## ✅ What You Have
+## What You Have
 
 Your system is already built with:
-- ✅ **FTP Server** (pyftpdlib) - Ready to accept file uploads
-- ✅ **OCR Processor** - Monitors files and sends to Claude API
-- ✅ **BTS_Backend** - Handles OCR extraction (/extract endpoint)
-- ✅ **Storage System** - Local filesystem with workflow folders
-- ✅ **Structured Logging** - CloudWatch integration
-- ✅ **Multiple User Accounts** - Different permission levels
+- **FTP Server** (pyftpdlib) - Ready to accept file uploads
+- **OCR Processor** - Monitors files and sends to Claude API
+- **BTS_Backend** - Handles OCR extraction (/extract endpoint)
+- **Storage System** - Local filesystem with workflow folders
+- **Structured Logging** - CloudWatch integration
+- **Multiple User Accounts** - Different permission levels
 
 ## 🚀 What You Need to Do
 
@@ -669,8 +669,8 @@ I've created comprehensive guides in the scratchpad:
 
 ```env
 # FTP Server
-FTP_HOST=0.0.0.0              ✅ Network accessible
-FTP_PORT=2121                 ✅ Non-privileged
+FTP_HOST=0.0.0.0              Network accessible
+FTP_PORT=2121                 Non-privileged
 FTP_USER=cwcftp
 FTP_PASSWORD=cwcftp123
 FTP_READ_USER=cwcread
@@ -679,12 +679,12 @@ FTP_MARK_USER=cwcmark
 FTP_MARK_PASSWORD=cwcmark789
 
 # Backend
-FTP_BACKEND_API_URL=http://127.0.0.1:5001  ✅ Correct
-OCR_SERVICE_TOKEN=svc_Qx6SCsgCoqJi...      ✅ Configured
+FTP_BACKEND_API_URL=http://127.0.0.1:5001  Correct
+OCR_SERVICE_TOKEN=svc_Qx6SCsgCoqJi...      Configured
 
 # Logging
 LOG_STDOUT=false              ⚠️ Change to true for visible logs
-CLOUD_LOGS_ENABLED=false      ✅ OK for now
+CLOUD_LOGS_ENABLED=false      OK for now
 ```
 
 ### Required Changes for Production
@@ -867,11 +867,11 @@ ftp.quit()
 
 You have a production-ready invoice processing system. Just need to:
 
-1. ✅ Start FTP server
-2. ✅ Start processor
-3. ✅ Share server IP with team
-4. ✅ Users upload PDFs
-5. ✅ Results appear in done/ folder
+1. Start FTP server
+2. Start processor
+3. Share server IP with team
+4. Users upload PDFs
+5. Results appear in done/ folder
 
 That's it! Your team can now upload invoices and get structured data extracted via Claude AI.
 
@@ -888,11 +888,11 @@ Good luck! 🚀
 ## 🎯 What We're Setting Up
 
 Users on your network will be able to:
-1. ✅ Connect via FTP to your server
-2. ✅ Upload PDFs to the `incoming/` folder
-3. ✅ Check processing status in real-time
-4. ✅ Download extracted invoice data from `done/` folder
-5. ✅ View processing failures in `failed/` folder
+1. Connect via FTP to your server
+2. Upload PDFs to the `incoming/` folder
+3. Check processing status in real-time
+4. Download extracted invoice data from `done/` folder
+5. View processing failures in `failed/` folder
 
 ---
 
@@ -966,7 +966,7 @@ LOG_STDOUT=true python processor.py --watch
 
 ---
 
-## ✅ Step 5: Test from Your Machine
+## Step 5: Test from Your Machine
 
 ```bash
 # Connect to FTP locally
@@ -993,7 +993,7 @@ ftp -P 2121 localhost
 
 ---
 
-## ✅ Step 6: Test from Another Machine
+## Step 6: Test from Another Machine
 
 On a **different computer** on your network:
 
@@ -1029,7 +1029,7 @@ ftp.login('cwcftp', 'cwcftp123')
 # Upload
 with open('invoice.pdf', 'rb') as f:
     ftp.storbinary('STOR /incoming/invoice.pdf', f)
-    print("✅ Uploaded!")
+    print("Uploaded!")
 
 # Wait for processing
 print("Waiting 30 seconds for OCR...")
@@ -1196,10 +1196,10 @@ Create a simple status checker:
 watch -n 5 'echo "=== CWC-OCR-FTP Status ===" && \
 echo "" && \
 echo "FTP Server:" && \
-(lsof -i :2121 > /dev/null && echo "✅ Running" || echo "❌ Stopped") && \
+(lsof -i :2121 > /dev/null && echo "Running" || echo "❌ Stopped") && \
 echo "" && \
 echo "Processor:" && \
-(ps aux | grep -q "[p]rocessor.py" && echo "✅ Running" || echo "❌ Stopped") && \
+(ps aux | grep -q "[p]rocessor.py" && echo "Running" || echo "❌ Stopped") && \
 echo "" && \
 echo "Storage Usage:" && \
 du -sh /Users/vaishnavivaishnav/Documents/Projects/Accenture/BTS/cwc-ocr-ftp/storage/* && \
@@ -1216,7 +1216,7 @@ chmod +x monitor_status.sh
 
 ---
 
-## ✅ Deployment Checklist
+## Deployment Checklist
 
 - [ ] Network IP noted (192.168.x.x)
 - [ ] .env updated with FTP_HOST=0.0.0.0

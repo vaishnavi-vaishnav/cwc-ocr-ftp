@@ -132,20 +132,59 @@ def record_requeued(task_id: str, filename: str, storage_path: str | None = None
 def record_done(task_id: str, filename: str, data: dict, storage_path: str | None = None) -> None:
     """data is the /extract response — same shape processor.py's
     _log_extraction ships to CloudWatch, persisted here for Review."""
+    fields = data.get("fields") or {}
+
+    # Extract key fields for top-level access (quick summary)
+    extracted_summary = {
+        "vendor_name": fields.get("vendor_name"),
+        "bill_no": fields.get("invoice_number") or fields.get("bill_number"),
+        "invoice_date": fields.get("invoice_date"),
+        "gst_no": fields.get("vendor_gstin"),
+        "pan_no": fields.get("vendor_pan"),
+        "tax": fields.get("total_tax"),
+        "invoice_amount": fields.get("invoice_amount") or fields.get("base_amount"),
+    }
+
     extra = {
         "fields": data.get("fields"),
         "confidence": data.get("confidence"),
         "usage": data.get("usage"),
         "cost": data.get("cost"),
         "timing": data.get("timing"),
+        "processed_at": _now_iso(),  # Add processing timestamp
+        **extracted_summary,  # Include extracted key fields at top level
     }
     if storage_path:
         extra["storage_path"] = storage_path
     _write(task_id, "done", data.get("filename") or filename, extra)
 
 
-def record_failed(task_id: str, filename: str, error_message: str, storage_path: str | None = None) -> None:
+def record_failed(task_id: str, filename: str, error_message: str, storage_path: str | None = None, data: dict | None = None) -> None:
+    """Record a failed task. Optionally includes extracted data if partial extraction succeeded."""
     extra = {"error": str(error_message)[:500]}
+
+    # If partial extraction data is available, extract key fields
+    if data:
+        fields = data.get("fields") or {}
+        extracted_summary = {
+            "vendor_name": fields.get("vendor_name"),
+            "bill_no": fields.get("invoice_number") or fields.get("bill_number"),
+            "invoice_date": fields.get("invoice_date"),
+            "gst_no": fields.get("vendor_gstin"),
+            "pan_no": fields.get("vendor_pan"),
+            "tax": fields.get("total_tax"),
+            "invoice_amount": fields.get("invoice_amount") or fields.get("base_amount"),
+        }
+        extra.update({
+            "fields": data.get("fields"),
+            "confidence": data.get("confidence"),
+            "usage": data.get("usage"),
+            "cost": data.get("cost"),
+            "timing": data.get("timing"),
+            "processed_at": _now_iso(),
+            **extracted_summary,
+        })
+
     if storage_path:
         extra["storage_path"] = storage_path
     _write(task_id, "failed", filename, extra)
@@ -153,12 +192,27 @@ def record_failed(task_id: str, filename: str, error_message: str, storage_path:
 
 def record_duplicate(task_id: str, filename: str, data: dict, storage_path: str | None = None) -> None:
     """Mark a file as a duplicate based on invoice_number or bill_number."""
+    fields = data.get("fields") or {}
+
+    # Extract key fields for top-level access (quick summary)
+    extracted_summary = {
+        "vendor_name": fields.get("vendor_name"),
+        "bill_no": fields.get("invoice_number") or fields.get("bill_number"),
+        "invoice_date": fields.get("invoice_date"),
+        "gst_no": fields.get("vendor_gstin"),
+        "pan_no": fields.get("vendor_pan"),
+        "tax": fields.get("total_tax"),
+        "invoice_amount": fields.get("invoice_amount") or fields.get("base_amount"),
+    }
+
     extra = {
         "fields": data.get("fields"),
         "confidence": data.get("confidence"),
         "usage": data.get("usage"),
         "cost": data.get("cost"),
         "timing": data.get("timing"),
+        "processed_at": _now_iso(),  # Add processing timestamp
+        **extracted_summary,  # Include extracted key fields at top level
     }
     if storage_path:
         extra["storage_path"] = storage_path

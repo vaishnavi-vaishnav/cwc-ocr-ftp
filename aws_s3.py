@@ -21,7 +21,7 @@ class S3Service:
                 aws_secret_access_key=secret_key
             )
             self.bucket_name = bucket_name
-            logger.info("✅ S3 client initialized")
+            logger.info("S3 client initialized")
         except Exception as e:
             logger.error(f"❌ S3 initialization failed: {str(e)}")
             self.s3_client = None
@@ -57,8 +57,8 @@ class S3Service:
                 ContentType=content_type
             )
 
-            s3_url = f"s3://{self.bucket_name}/{s3_key}"
-            logger.info(f"✅ File uploaded to S3: {s3_url}")
+            s3_url = f"{s3_key}"
+            logger.info(f"File uploaded to S3: {s3_url}")
             return s3_url
 
         except NoCredentialsError:

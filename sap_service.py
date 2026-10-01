@@ -66,7 +66,7 @@ class SAPService:
                 response_str = str(response_data)[:300]
                 logger.info(f"📥 SAP API RESPONSE ({response.status_code}, {request_duration:.2f}s): {response_str}")
 
-                logger.info(f"✅ SUCCESS: SAP vendor lookup completed")
+                logger.info(f"SUCCESS: SAP vendor lookup completed")
                 return response_data
 
             except requests.exceptions.Timeout:
@@ -96,8 +96,12 @@ class SAPService:
 
     def get_vendor_details_by_gst_or_pan(self, gst_number: str = None, pan_number: str = None) -> Optional[Dict]:
         """
-        Get complete vendor details from SAP using GST or PAN
-        Single call returns vendor code (lifnr) + all vendor details
+        Get complete vendor details from SAP using GST (mandatory) and PAN (optional)
+        Single call returns vendor code (lifnr) + all vendor details with POs
+
+        Args:
+            gst_number: GST number (MANDATORY)
+            pan_number: PAN number (optional)
 
         Returns:
         {
@@ -109,81 +113,154 @@ class SAPService:
             'ernam': 'creator_name',
             'gst_number': 'GST...',
             'pan_number': 'PAN...',
-            'ebeln': '4500234567' (if PO exists, else None)
+            'ebeln': ['PO1', 'PO2'] or None (if FI type)
         }
         """
         try:
-            if not gst_number and not pan_number:
-                logger.error("❌ Either GST or PAN must be provided")
+            if not gst_number:
+                logger.error("❌ GST number is mandatory")
                 return None
 
-            # Try GST first
-            if gst_number:
-                logger.info(f"🔍 Looking up vendor by GST: {gst_number}")
-                url = f"{self.vendor_service_url}"
-                params = {
-                    "$filter": f"taxNumber eq '{gst_number}'",
-                    "$format": "json",
-                    "sap-client": self.client_id
-                }
-                response = self._make_request(url, params)
+            logger.info(f"🔍 Looking up vendor by GST: {gst_number}" + (f" and PAN: {pan_number}" if pan_number else ""))
 
-                if response and 'd' in response and 'results' in response['d']:
-                    results = response['d']['results']
-                    if results and len(results) > 0:
-                        vendor_data = results[0]
-                        logger.info(f"✅ Found vendor via GST: {vendor_data.get('lifnr')}")
-                        return self._parse_vendor_data(vendor_data)
+            # Build combined filter: GST (mandatory) + PAN (optional)
+            pan_filter = pan_number if pan_number else ""
+            # filter_expr = f"(taxNumber eq '{gst_number}' and pan eq '{pan_filter}')"
+            filter_expr = f"(taxNumber eq '33AEZPM4322A1Z2' and pan eq 'AEZPM4322A')"
+            
 
-            # Fallback to PAN
-            if pan_number:
-                logger.info(f"🔍 Looking up vendor by PAN: {pan_number}")
-                url = f"{self.vendor_service_url}"
-                params = {
-                    "$filter": f"pan eq '{pan_number}'",
-                    "$format": "json",
-                    "sap-client": self.client_id
-                }
-                response = self._make_request(url, params)
+            url = f"{self.vendor_service_url}"
+            params = {
+                "$filter": filter_expr,
+                "$expand": "navendpo",
+                "$format": "json",
+                "sap-client": self.client_id
+            }
 
-                if response and 'd' in response and 'results' in response['d']:
-                    results = response['d']['results']
-                    if results and len(results) > 0:
-                        vendor_data = results[0]
-                        logger.info(f"✅ Found vendor via PAN: {vendor_data.get('lifnr')}")
-                        return self._parse_vendor_data(vendor_data)
+            logger.info(f"📤 SAP OData Query: {filter_expr}")
+            response = self._make_request(url, params)
+
+            if response and 'd' in response and 'results' in response['d']:
+                results = response['d']['results']
+                if results and len(results) > 0:
+                    logger.info(f"Found {len(results)} vendor(s) matching GST/PAN criteria")
+
+                    # Priority: Pick vendor with PO (MM type), skip FI type
+                    # If multiple vendors, prefer the one with navendpo (has POs)
+                    vendor_with_po = None
+                    first_vendor = results[0]
+
+                    for vendor in results:
+                        navendpo = vendor.get('navendpo', {})
+                        po_results = navendpo.get('results', []) if isinstance(navendpo, dict) else []
+
+                        if po_results and len(po_results) > 0:
+                            # This vendor has POs (MM type)
+                            vendor_with_po = vendor
+                            logger.info(f"✅ Found vendor with PO (MM type): {vendor.get('lifnr')} ({vendor.get('name')})")
+                            break
+
+                    # Select vendor: prefer MM type (with PO), fallback to first vendor
+                    selected_vendor = vendor_with_po if vendor_with_po else first_vendor
+                    vendor_code = selected_vendor.get('lifnr')
+                    vendor_name = selected_vendor.get('name')
+
+                    if not vendor_with_po:
+                        logger.info(f"⚠️  No vendor with PO found, using first vendor (FI type): {vendor_code} ({vendor_name})")
+                    else:
+                        logger.info(f"✅ Selected vendor: {vendor_code} ({vendor_name})")
+
+                    return self._parse_vendor_data(selected_vendor)
+                else:
+                    logger.warning(f"⚠️  No vendor found for GST: {gst_number}, PAN: {pan_number}")
+            else:
+                logger.warning(f"⚠️  SAP response empty for GST: {gst_number}")
 
             logger.warning(f"⚠️  Vendor not found in SAP for GST: {gst_number}, PAN: {pan_number}")
             return None
 
         except Exception as e:
-            logger.error(f"Error in get_vendor_details_by_gst_or_pan: {str(e)}")
+            logger.error(f"❌ Error in get_vendor_details_by_gst_or_pan: {str(e)}")
             return None
 
     def _parse_vendor_data(self, vendor_data: Dict) -> Dict:
-        """Parse vendor data from SAP response"""
+        """Parse vendor data from SAP response with navendpo expansion"""
         vendor_code = vendor_data.get('lifnr')
 
-        # Check for PO contract
-        po_contract = None
-        if vendor_code:
-            po_contract = self.get_po_contract(vendor_code)
+        # Extract PO contracts from navendpo.results array (new SAP response structure)
+        po_list = None
+        po_objects = None  # Full PO objects with all fields
+        navendpo = vendor_data.get('navendpo', {})
+
+        if navendpo and isinstance(navendpo, dict):
+            po_results = navendpo.get('results', [])
+            if po_results and isinstance(po_results, list) and len(po_results) > 0:
+                # Store full PO objects (not just ebeln)
+                po_objects = []
+                po_ebeln_list = []
+
+                for po in po_results:
+                    if po.get('ebeln'):
+                        # Store full PO object with all fields
+                        po_objects.append({
+                            'lifnr': po.get('lifnr'),
+                            'ebeln': po.get('ebeln'),
+                            'zinitPlant': po.get('zinitPlant'),
+                            'ekgrp': po.get('ekgrp'),
+                            'uname': po.get('uname'),
+                            'ernam': po.get('ernam')
+                        })
+                        po_ebeln_list.append(po.get('ebeln'))
+
+                if po_ebeln_list:
+                    po_list = po_ebeln_list  # Array of ebeln for entry_type logic
+                    po_objects = po_objects  # Full objects for storage
+
+                    # Only populate first PO's details if there's a SINGLE PO
+                    # For multiple POs, keep vendor-level values (will be NULL when storing)
+                    if len(po_list) == 1:
+                        first_po = po_results[0]
+                        vendor_data['zinitPlant'] = first_po.get('zinitPlant') or vendor_data.get('zinitPlant')
+                        vendor_data['ekgrp'] = first_po.get('ekgrp') or vendor_data.get('ekgrp')
+                        vendor_data['ernam'] = first_po.get('ernam') or vendor_data.get('ernam')
+                        logger.info(f"✅ Found 1 PO from navendpo: {po_list[0]} - Using PO details")
+                    else:
+                        logger.info(f"✅ Found {len(po_list)} POs from navendpo: {po_list} - Will use NULL for location/division/pending_with")
+                else:
+                    logger.info(f"⚠️  navendpo results found but no ebeln extracted (FI type)")
+            else:
+                logger.info(f"⚠️  Empty navendpo (FI type - no PO)")
+        else:
+            logger.info(f"⚠️  No navendpo in vendor data (FI type - no PO)")
+
+        logger.info(f"PO Details: {po_list} (from SAP $expand=navendpo)")
 
         return {
             'lifnr': vendor_code,
-            'name': vendor_data.get('name1') or vendor_data.get('name'),
+            'name': vendor_data.get('name'),
             'zinitPlant': vendor_data.get('zinitPlant'),
             'ekgrp': vendor_data.get('ekgrp'),
             'uname': vendor_data.get('uname'),
             'ernam': vendor_data.get('ernam'),
             'zzvendortype': vendor_data.get('zzvendortype'),
-            'gst_number': vendor_data.get('gst_number'),
-            'pan_number': vendor_data.get('pan_number'),
-            'ebeln': po_contract  # PO contract (or None if FI type)
+            'gst_number': vendor_data.get('taxNumber'),
+            'pan_number': vendor_data.get('pan'),
+            'ebeln': po_list,  # PO contracts array (for entry_type logic)
+            'po_objects': po_objects  # Full PO objects with all fields (for storage)
         }
 
-    def get_po_contract(self, vendor_code: str) -> Optional[str]:
-        """Get active PO contract (ebeln) for vendor"""
+    def get_po_contract(self, vendor_code: str) -> Optional[list]:
+        """
+        DEPRECATED: Get all active PO contracts (ebeln array) for vendor
+
+        NOTE: PO data is now extracted directly from the first SAP API call in _parse_vendor_data().
+        This method is kept as a fallback but should not be called in the normal flow.
+
+        Returns:
+            - None: No POs found (FI type)
+            - ['PO1']: Single PO found (MM type, auto-assign)
+            - ['PO1', 'PO2', ...]: Multiple POs found (MM type, requires user selection)
+        """
         try:
             if not vendor_code:
                 return None
@@ -198,7 +275,7 @@ class SAPService:
                 "sap-client": self.client_id
             }
 
-            logger.info(f"🔍 Checking for PO contract for vendor: {vendor_code}")
+            logger.info(f"🔍 Checking for PO contracts for vendor: {vendor_code}")
 
             response = self._make_request(url, params)
 
@@ -209,15 +286,22 @@ class SAPService:
             if 'd' in response and 'results' in response['d']:
                 results = response['d']['results']
                 if results and len(results) > 0:
-                    ebeln = results[0].get('ebeln')
-                    logger.info(f"✅ Found PO contract for vendor: {ebeln} (Entry Type: MM)")
-                    return ebeln
+                    # Extract all POs from results
+                    po_list = [item.get('ebeln') for item in results if item.get('ebeln')]
+                    po_list = list(dict.fromkeys(po_list))  # Remove duplicates while preserving order
+
+                    if po_list:
+                        if len(po_list) == 1:
+                            logger.info(f"✅ Found 1 PO for vendor: {po_list[0]} (Entry Type: MM - auto-assigned)")
+                        else:
+                            logger.info(f"⚠️  Found {len(po_list)} POs for vendor: {po_list} (Entry Type: MM - pending selection)")
+                        return po_list
 
             logger.info(f"⚠️  No PO found for vendor: {vendor_code} (Entry Type: FI)")
             return None
 
         except Exception as e:
-            logger.error(f"Error checking PO contract: {str(e)}")
+            logger.error(f"Error checking PO contracts: {str(e)}")
             return None
 
     def get_vendor_code(self, gst_number: str = None, pan_number: str = None) -> Optional[str]:

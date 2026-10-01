@@ -37,14 +37,59 @@ import config
 import data_store
 from cwc_logging import get_logger
 
-# Try to import bts_integration; if database dependencies fail, we'll skip it
-bts_integration = None
+# Initialize BTS Creation Service; if dependencies fail, we'll skip it
+bts_service = None
 try:
-    import bts_integration  # For post-OCR BTS processing with SAP vendor lookup
-except ImportError as e:
+    from processor_bts_creation_enhanced import BTSCreationService
+    from sap_service import SAPService
+    from aws_s3 import S3Service
+    from email_service import EmailService
+    import os
+
+    # Initialize BTS Creation Service with all dependencies
+    db_connection_string = (
+        f"DRIVER={{ODBC Driver 18 for SQL Server}};"
+        f"SERVER={config.DB_HOST};"
+        f"DATABASE={config.DB_NAME};"
+        f"UID={config.DB_USER};"
+        f"PWD={config.DB_PASSWORD};"
+        f"TrustServerCertificate=yes"
+    )
+
+    sap_service = SAPService(
+        base_url=config.SAP_BASE_URL,
+        username=config.SAP_USER,
+        password=config.SAP_PASSWORD,
+        client_id=config.SAP_CLIENT_ID,
+        timeout=config.SAP_TIMEOUT,
+        retries=config.SAP_RETRIES
+    )
+
+    s3_service = S3Service(
+        access_key=config.AWS_ACCESS_KEY,
+        secret_key=config.AWS_SECRET_KEY,
+        bucket_name=config.AWS_S3_BUCKET,
+        region=config.AWS_S3_REGION
+    )
+
+    email_service = EmailService(
+        smtp_server=config.SMTP_SERVER,
+        smtp_port=config.SMTP_PORT,
+        username=config.SMTP_USERNAME,
+        password=config.SMTP_PASSWORD,
+        sender_email=config.SENDER_EMAIL
+    )
+
+    bts_service = BTSCreationService(
+        db_connection_string=db_connection_string,
+        sap_service=sap_service,
+        s3_service=s3_service,
+        email_service=email_service
+    )
+except Exception as e:
     log = get_logger("cwc-ocr-ftp")
-    log.warn(f"⚠️  BTS integration unavailable (missing dependency: {str(e)}). Will skip BTS processing.")
-    bts_integration = None
+    log.warn(f"⚠️  BTS integration unavailable: {str(e)}. Will skip BTS processing.")
+    bts_service = None
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CONFIGURE PYTHON LOGGING TO SHOW EVERYTHING TO CONSOLE
@@ -285,6 +330,32 @@ def process_one(src):
             dup_path = _storage_path(dest)
             data_store.record_duplicate(task_id, display_name, data, dup_path)
             _retries.pop(name, None)
+
+            # Record duplicate in FTP_INVOICES
+            if bts_service:
+                try:
+                    file_size_kb = proc.stat().st_size // 1024 if proc.exists() else 0
+                    bts_service.record_ftp_invoice(
+                        bts_no=None,  # Duplicate, no BTS_NO assigned
+                        original_filename=display_name,
+                        file_path=str(dest),
+                        file_size_kb=file_size_kb,
+                        processing_duration_ms=0,
+                        ocr_model=data.get("usage", {}).get("model", "unknown"),
+                        ocr_cost_usd=float(data.get("cost", {}).get("usd", 0.0)),
+                        ocr_cost_inr=float(data.get("cost", {}).get("inr", 0.0)),
+                        vendor_lifnr=None,
+                        vendor_id_type=vendor_id_type,
+                        po_count=0,
+                        po_auto_assigned=False,
+                        po_list=None,
+                        is_duplicate=True,
+                        duplicate_of_bts_no=duplicate_match.get("task_id"),
+                        trace_id=trace_id
+                    )
+                except Exception as e:
+                    flog.warning("⚠️  Failed to record duplicate in FTP_INVOICES", error=e)
+
             flog.info("File marked as duplicate", context={
                 "file": display_name, "source": SOURCE, "dest": str(dest.relative_to(config.STORAGE_DIR))
             })
@@ -293,17 +364,145 @@ def process_one(src):
         # ═══════════════════════════════════════════════════════════════════════════
         # STEP 4: Call BTS Processing (vendor lookup via SAP, DB insert, etc.)
         # ═══════════════════════════════════════════════════════════════════════════
-        if bts_integration:
+        if bts_service:
             flog.info("🔄 Starting BTS processing flow (vendor lookup, DB insert, notifications)")
             try:
-                bts_result = bts_integration.process_with_bts(str(proc), data)
-                flog.info("✅ BTS processing completed", context={"bts_result": bts_result})
+                # Extract employee_id from filename (format: original_name_EMPID.pdf)
+                created_by_emp_id = None
+                if '_' in display_name:
+                    # Get the part before the last dot
+                    name_part = display_name.rsplit('.', 1)[0]
+                    # Get everything after the last underscore
+                    parts = name_part.split('_')
+                    if len(parts) >= 2:
+                        created_by_emp_id = parts[-1]
+                        flog.info(f"👤 Extracted employee_id from filename: {created_by_emp_id}")
+
+                # Build complete invoice_data payload for BTS service
+                invoice_data = {
+                    "task_id": task_id,
+                    "display_name": display_name,
+                    "file_path": str(proc),
+                    "fields": fields,
+                    "vendor_gstin": vendor_gstin,
+                    "vendor_pan": vendor_pan,
+                    "vendor_id": vendor_id,
+                    "vendor_id_type": vendor_id_type,
+                    "ocr_response": data,  # Full OCR response for reference
+                    "trace_id": trace_id,
+                    "created_by_emp_id": created_by_emp_id  # Employee ID from filename
+                }
+
+                # Call the complete 9-step BTS creation process
+                bts_result = bts_service.process_invoice(invoice_data)
+
+                # Check if BTS creation failed (e.g., vendor not found in SAP)
+                if bts_result is None:
+                    flog.error("❌ BTS creation failed - No vendor found in SAP",
+                              context={
+                                  "file": display_name,
+                                  "vendor_gstin": vendor_gstin,
+                                  "vendor_pan": vendor_pan,
+                                  "vendor_id_type": vendor_id_type,
+                                  "trace_id": trace_id
+                              })
+                    # Move to failed/ folder
+                    dest = _unique_dest(config.FAILED_DIR, name)
+                    shutil.move(str(proc), str(dest))
+                    failed_path = _storage_path(dest)
+                    data_store.record_failed(task_id, display_name,
+                                            "BTS creation failed: Vendor not found in SAP",
+                                            failed_path, data=data)  # Pass extraction data
+                    _retries.pop(name, None)
+
+                    # Record failed invoice in FTP_INVOICES
+                    try:
+                        file_size_kb = proc.stat().st_size // 1024 if proc.exists() else 0
+                        bts_service.record_ftp_invoice(
+                            bts_no=None,
+                            original_filename=display_name,
+                            file_path=str(dest),
+                            file_size_kb=file_size_kb,
+                            processing_duration_ms=0,
+                            ocr_model=data.get("usage", {}).get("model", "unknown"),
+                            ocr_cost_usd=float(data.get("cost", {}).get("usd", 0.0)),
+                            ocr_cost_inr=float(data.get("cost", {}).get("inr", 0.0)),
+                            vendor_lifnr=None,
+                            vendor_id_type=vendor_id_type,
+                            po_count=0,
+                            po_auto_assigned=False,
+                            po_list=None,
+                            error_message="Vendor not found in SAP",
+                            trace_id=trace_id
+                        )
+                    except Exception as e:
+                        flog.warning("⚠️  Failed to record in FTP_INVOICES", error=e)
+
+                    flog.info("File failed - vendor not found", context={
+                        "file": display_name, "source": SOURCE,
+                        "dest": str(dest.relative_to(config.STORAGE_DIR))
+                    })
+                    return "failed"
+
+                flog.info("✅ BTS processing completed", context={
+                    "bts_no": bts_result.get("bts_no"),
+                    "vendor_code": bts_result.get("vendor_code"),
+                    "vendor_name": bts_result.get("vendor_name"),
+                    "entry_type": bts_result.get("entry_type"),
+                    "po_count": bts_result.get("po_count"),
+                    "po_auto_assigned": bts_result.get("po_auto_assigned"),
+                    "steps_completed": bts_result.get("steps_completed", 9)
+                })
+
+                # Record FTP invoice details for tracking
+                try:
+                    file_size_kb = proc.stat().st_size // 1024 if proc.exists() else 0
+                    bts_service.record_ftp_invoice(
+                        bts_no=bts_result.get("bts_no"),
+                        original_filename=display_name,
+                        file_path=str(proc),
+                        file_size_kb=file_size_kb,
+                        processing_duration_ms=0,  # Can be calculated if needed
+                        ocr_model=data.get("usage", {}).get("model", "unknown"),
+                        ocr_cost_usd=float(data.get("cost", {}).get("usd", 0.0)),
+                        ocr_cost_inr=float(data.get("cost", {}).get("inr", 0.0)),
+                        vendor_lifnr=bts_result.get("lifnr"),
+                        vendor_id_type=bts_result.get("vendor_id_type"),
+                        po_count=bts_result.get("po_count", 0),
+                        po_auto_assigned=bts_result.get("po_auto_assigned", False),
+                        po_list=bts_result.get("po_list"),
+                        is_duplicate=False,
+                        trace_id=trace_id
+                    )
+                    flog.info("📝 FTP invoice recorded in FTP_INVOICES table")
+                except Exception as ftp_record_error:
+                    flog.warning("⚠️  Failed to record FTP invoice details",
+                                error=ftp_record_error,
+                                context={"bts_no": bts_result.get("bts_no")})
+                    # Continue processing even if FTP recording fails
+
             except Exception as bts_error:
-                # Log BTS error but don't fail the entire pipeline
-                flog.error("⚠️ BTS processing failed (file still saved to done/)",
+                # Log BTS error and move to failed/
+                flog.error("❌ BTS processing failed with exception",
                           error=bts_error,
-                          context={"file": display_name, "error_type": type(bts_error).__name__})
-                # Continue to save the file anyway
+                          context={
+                              "file": display_name,
+                              "error_type": type(bts_error).__name__,
+                              "vendor_gstin": vendor_gstin,
+                              "vendor_pan": vendor_pan,
+                              "trace_id": trace_id
+                          })
+                # Move to failed/ folder
+                dest = _unique_dest(config.FAILED_DIR, name)
+                shutil.move(str(proc), str(dest))
+                failed_path = _storage_path(dest)
+                data_store.record_failed(task_id, display_name, str(bts_error), failed_path, data=data)  # Pass extraction data
+                _retries.pop(name, None)
+                flog.info("File moved to failed/", context={
+                    "file": display_name, "source": SOURCE,
+                    "dest": str(dest.relative_to(config.STORAGE_DIR))
+                })
+                return "failed"
         else:
             flog.info("⏭️  BTS integration not available (skipping vendor lookup, DB insert, notifications)")
 

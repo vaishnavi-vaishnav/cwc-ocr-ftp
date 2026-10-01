@@ -12,14 +12,14 @@ A Flask-based REST API that handles invoice uploads from the BTS Frontend and st
 
 ## Features
 
-✅ **Multipart File Upload** - Handle multiple PDF files in a single request  
-✅ **File Validation** - Validate file types, sizes, and formats  
-✅ **JWT Authentication** - Verify requests from BTS Frontend  
-✅ **User Tracking** - Extract user ID from filename for audit trail  
-✅ **Detailed Responses** - Return individual status for each file  
-✅ **Error Handling** - Comprehensive error codes and messages  
-✅ **Logging** - Full audit trail of all uploads  
-✅ **CORS Support** - Allow cross-origin requests from BTS Frontend  
+**Multipart File Upload** - Handle multiple PDF files in a single request  
+**File Validation** - Validate file types, sizes, and formats  
+**JWT Authentication** - Verify requests from BTS Frontend  
+**User Tracking** - Extract user ID from filename for audit trail  
+**Detailed Responses** - Return individual status for each file  
+**Error Handling** - Comprehensive error codes and messages  
+**Logging** - Full audit trail of all uploads  
+**CORS Support** - Allow cross-origin requests from BTS Frontend  
 
 ---
 

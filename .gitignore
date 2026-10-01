@@ -14,5 +14,6 @@ storage/data/*
 storage/duplicate/*
 !storage/**/.gitkeep
 .DS_Store
-
+processor.log
+processor_test.log
 storage/Sample invoices for testing/

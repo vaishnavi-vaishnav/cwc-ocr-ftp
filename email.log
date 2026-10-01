@@ -1,0 +1,86 @@
+2026-08-25 15:26:22,632 - aws_s3 - INFO - S3 client initialized
+2026-08-25 15:27:48,997 - aws_s3 - INFO - S3 client initialized
+2026-08-25 15:46:31,789 - aws_s3 - INFO - S3 client initialized
+2026-08-25 15:46:31,789 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-25 15:46:52,490 - aws_s3 - INFO - S3 client initialized
+2026-08-25 15:46:52,490 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-25 15:47:14,443 - aws_s3 - INFO - S3 client initialized
+2026-08-25 15:47:14,444 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-25 15:48:03,045 - aws_s3 - INFO - S3 client initialized
+2026-08-25 15:48:03,045 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-25 16:23:03,088 - aws_s3 - INFO - S3 client initialized
+2026-08-25 16:23:03,089 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-25 16:34:33,490 - aws_s3 - INFO - S3 client initialized
+2026-08-25 16:34:33,493 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-25 16:34:41,683 - aws_s3 - INFO - S3 client initialized
+2026-08-25 16:34:41,683 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-25 17:06:30,142 - aws_s3 - INFO - S3 client initialized
+2026-08-25 17:06:30,143 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 15:11:02,707 - aws_s3 - INFO - S3 client initialized
+2026-08-26 15:11:02,708 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 21:54:37,403 - aws_s3 - INFO - S3 client initialized
+2026-08-26 21:54:37,403 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 22:01:01,060 - aws_s3 - INFO - S3 client initialized
+2026-08-26 22:01:01,060 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 22:01:45,644 - aws_s3 - INFO - S3 client initialized
+2026-08-26 22:01:45,644 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 22:45:31,132 - aws_s3 - INFO - S3 client initialized
+2026-08-26 22:45:31,132 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 22:51:29,239 - aws_s3 - INFO - S3 client initialized
+2026-08-26 22:51:29,240 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 22:59:42,585 - aws_s3 - INFO - S3 client initialized
+2026-08-26 22:59:42,585 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 23:08:01,749 - aws_s3 - INFO - S3 client initialized
+2026-08-26 23:08:01,750 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-26 23:27:45,856 - aws_s3 - INFO - S3 client initialized
+2026-08-26 23:27:45,856 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 22:18:16,649 - aws_s3 - INFO - S3 client initialized
+2026-08-27 22:18:16,650 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 22:29:36,144 - aws_s3 - INFO - S3 client initialized
+2026-08-27 22:29:36,144 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 22:32:19,462 - aws_s3 - INFO - S3 client initialized
+2026-08-27 22:32:19,463 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 22:51:41,608 - aws_s3 - INFO - S3 client initialized
+2026-08-27 22:51:41,609 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 23:00:48,829 - aws_s3 - INFO - S3 client initialized
+2026-08-27 23:00:48,830 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 23:07:19,944 - aws_s3 - INFO - S3 client initialized
+2026-08-27 23:07:19,945 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 23:12:05,744 - aws_s3 - INFO - S3 client initialized
+2026-08-27 23:12:05,744 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-27 23:12:15,741 - aws_s3 - INFO - S3 client initialized
+2026-08-27 23:12:15,741 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-28 21:45:52,545 - aws_s3 - INFO - S3 client initialized
+2026-08-28 21:45:52,545 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-08-28 21:55:57,092 - aws_s3 - INFO - S3 client initialized
+2026-08-28 21:55:57,092 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-01 13:25:52,615 - aws_s3 - INFO - S3 client initialized
+2026-09-01 13:25:52,615 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-01 14:31:17,500 - aws_s3 - INFO - S3 client initialized
+2026-09-01 14:31:17,500 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-01 14:43:25,265 - aws_s3 - INFO - S3 client initialized
+2026-09-01 14:43:25,266 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-01 14:45:30,310 - aws_s3 - INFO - S3 client initialized
+2026-09-01 14:45:30,311 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-01 14:48:10,618 - aws_s3 - INFO - S3 client initialized
+2026-09-01 14:48:10,618 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-02 10:42:42,406 - aws_s3 - INFO - S3 client initialized
+2026-09-02 10:42:42,406 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-02 11:54:53,920 - aws_s3 - INFO - S3 client initialized
+2026-09-02 11:54:53,921 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-02 11:57:58,786 - aws_s3 - INFO - S3 client initialized
+2026-09-02 11:57:58,788 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-08 13:06:13,224 - aws_s3 - INFO - S3 client initialized
+2026-09-08 13:06:13,225 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-08 15:15:20,968 - aws_s3 - INFO - S3 client initialized
+2026-09-08 15:15:20,975 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-08 22:29:19,324 - aws_s3 - INFO - S3 client initialized
+2026-09-08 22:29:19,325 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-08 22:31:48,028 - aws_s3 - INFO - S3 client initialized
+2026-09-08 22:31:48,029 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-22 15:43:15,545 - aws_s3 - INFO - S3 client initialized
+2026-09-22 15:43:15,545 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-23 16:03:04,099 - aws_s3 - INFO - S3 client initialized
+2026-09-23 16:03:04,099 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-09-28 14:39:06,271 - aws_s3 - INFO - S3 client initialized
+2026-09-28 14:39:06,272 - email_service - INFO - ✅ Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587

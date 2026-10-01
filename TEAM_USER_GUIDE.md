@@ -99,14 +99,14 @@ INVOICE_FILES = [
 # Connect
 ftp = FTP(SERVER, PORT)
 ftp.login(USERNAME, PASSWORD)
-print(f"✅ Connected to {SERVER}")
+print(f"Connected to {SERVER}")
 
 # Upload invoices
 for invoice_file in INVOICE_FILES:
     if Path(invoice_file).exists():
         with open(invoice_file, 'rb') as f:
             ftp.storbinary(f'STOR /incoming/{invoice_file}', f)
-        print(f"✅ Uploaded: {invoice_file}")
+        print(f"Uploaded: {invoice_file}")
     else:
         print(f"❌ File not found: {invoice_file}")
 
@@ -122,7 +122,7 @@ for file in files:
     if file.endswith('.json'):
         with open(f"results_{file}", 'wb') as f:
             ftp.retrbinary(f'RETR {file}', f.write)
-        print(f"✅ Downloaded: {file}")
+        print(f"Downloaded: {file}")
 
 # Parse and display results
 for result_file in Path('.').glob('results_*.json'):
@@ -209,7 +209,7 @@ When you connect via FTP, you'll see:
 
 ---
 
-## ✅ Checklist Before You Start
+## Checklist Before You Start
 
 - [ ] You have the server IP address
 - [ ] You've chosen your upload method (FileZilla/CLI/Python)

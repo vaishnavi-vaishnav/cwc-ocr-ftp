@@ -69,7 +69,7 @@ def get_bts_processor() -> BTSInvoiceProcessor:
             email=_email
         )
 
-        logger.info("✅ BTS processor initialized")
+        logger.info("BTS processor initialized")
         return _bts_processor
 
     except Exception as e:
@@ -118,7 +118,7 @@ def process_with_bts(file_path: str, ocr_data: Dict) -> Optional[Dict]:
         result = processor.process_invoice(file_path, bts_ocr_data)
 
         if result['status'] == 'SUCCESS':
-            logger.info(f"✅ BTS processing successful: BTS_NO={result['bts_no']}")
+            logger.info(f"BTS processing successful: BTS_NO={result['bts_no']}")
         else:
             logger.error(f"❌ BTS processing failed: {result['error']}")
 
@@ -139,4 +139,4 @@ def cleanup():
 
     if _db:
         _db.close()
-        logger.info("✅ Database connection closed")
+        logger.info("Database connection closed")

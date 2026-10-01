@@ -31,7 +31,7 @@ The cwc-ocr-ftp processor now implements a complete 4-step pipeline for invoice 
 │  • SAP Response includes: lifnr, name, ekgrp, etc.       │
 │  • Database Insert: Vendor data stored to CWCBTS DB      │
 │  • Notifications: Sent to relevant stakeholders          │
-│  • Logs: "✅ BTS processing completed"                   │
+│  • Logs: "BTS processing completed"                   │
 │  • On Error: Logs warning but continues (non-fatal)      │
 └────────────────────────────────────────────────────────────┘
                              ↓
@@ -87,7 +87,7 @@ The cwc-ocr-ftp processor now implements a complete 4-step pipeline for invoice 
        flog.info("🔄 Starting BTS processing flow (vendor lookup, DB insert, notifications)")
        try:
            bts_result = bts_integration.process_with_bts(str(proc), data)
-           flog.info("✅ BTS processing completed", context={"bts_result": bts_result})
+           flog.info("BTS processing completed", context={"bts_result": bts_result})
        except Exception as bts_error:
            flog.error("⚠️ BTS processing failed (file still saved to done/)", ...)
    else:
@@ -148,9 +148,9 @@ SAP_VENDOR_LOOKUP_URL="https://portal.erpcwc.com/sap/opu/odata/sap/ZMM_BTS_SER_M
 
 📥 SAP API RESPONSE (200, 0.87s): {'d': {'results': [{'lifnr': '1050000', 'name1': 'Vendor Name', 'ekgrp': 'PL1', 'zinitPlant': '1000'}]}}
 
-✅ SUCCESS: SAP vendor lookup completed
+SUCCESS: SAP vendor lookup completed
 
-{"timestamp":"2026-08-10T09:48:58.600Z","level":"info","message":"✅ BTS processing completed","service":"cwc-ocr-ftp","trace_id":"8f025f3422e8"}
+{"timestamp":"2026-08-10T09:48:58.600Z","level":"info","message":"BTS processing completed","service":"cwc-ocr-ftp","trace_id":"8f025f3422e8"}
 
 {"timestamp":"2026-08-10T09:48:58.610Z","level":"info","message":"File done","service":"cwc-ocr-ftp","trace_id":"8f025f3422e8","context":{"file":"test_invoice.pdf","dest":"done/test_invoice.pdf"}}
 ```
@@ -258,11 +258,11 @@ python3 app/app.py
 
 | File | Changes | Status |
 |------|---------|--------|
-| processor.py | Added 4-step pipeline with vendor ID logging | ✅ Complete |
-| .env | LOG_STDOUT=true for console visibility | ✅ Complete |
-| sap_service.py | Simplified logging (no verbose boxes) | ✅ Complete |
-| bts_integration.py | No changes needed (already has process_with_bts) | ✅ Ready |
-| pyodbc | Reinstalled for database connectivity | ✅ Complete |
+| processor.py | Added 4-step pipeline with vendor ID logging | Complete |
+| .env | LOG_STDOUT=true for console visibility | Complete |
+| sap_service.py | Simplified logging (no verbose boxes) | Complete |
+| bts_integration.py | No changes needed (already has process_with_bts) | Ready |
+| pyodbc | Reinstalled for database connectivity | Complete |
 
 ## Next Steps
 

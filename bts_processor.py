@@ -77,8 +77,8 @@ class BTSInvoiceProcessor:
             po_contract = vendor_details.get('ebeln')
             entry_type = "MM" if po_contract else "FI"
 
-            logger.info(f"✅ Vendor found: {vendor_code} ({vendor_details.get('name')})")
-            logger.info(f"✅ Entry Type: {entry_type} (PO: {po_contract})")
+            logger.info(f"Vendor found: {vendor_code} ({vendor_details.get('name')})")
+            logger.info(f"Entry Type: {entry_type} (PO: {po_contract})")
 
             # ============================================
             # STEP 3: Generate BTS_NO and Insert Invoice
@@ -113,7 +113,7 @@ class BTSInvoiceProcessor:
 
             if not insert_success:
                 raise Exception("Failed to insert invoice into database")
-            logger.info(f"✅ Inserted invoice with BTS_NO: {bts_no}")
+            logger.info(f"Inserted invoice with BTS_NO: {bts_no}")
 
             # ============================================
             # STEP 4: Insert/Update Vendor in Users Table
@@ -124,7 +124,7 @@ class BTSInvoiceProcessor:
                 vendor_name=vendor_details.get('name', 'Unknown'),
                 phone=vendor_details.get('phone')
             )
-            logger.info(f"✅ Vendor record updated")
+            logger.info(f"Vendor record updated")
 
             # ============================================
             # STEP 5: Upload Document to S3
@@ -143,7 +143,7 @@ class BTSInvoiceProcessor:
                 if not s3_url:
                     logger.warning("⚠️  S3 upload failed, continuing without S3 URL")
                 else:
-                    logger.info(f"✅ Uploaded to S3: {s3_url}")
+                    logger.info(f"Uploaded to S3: {s3_url}")
 
                     # Insert document metadata
                     self.db.insert_document(
@@ -170,7 +170,7 @@ class BTSInvoiceProcessor:
                     ocr_data=ocr_data
                 )
             else:
-                logger.info("✅ No notification needed (MM type with PO)")
+                logger.info("No notification needed (MM type with PO)")
 
             # ============================================
             # Insert Payment Transaction Record
@@ -182,7 +182,7 @@ class BTSInvoiceProcessor:
                 bill_no=invoice_number,
                 transaction_id=invoice_number
             )
-            logger.info(f"✅ Payment transaction created")
+            logger.info(f"Payment transaction created")
 
             # ============================================
             # SUCCESS
@@ -260,7 +260,7 @@ class BTSInvoiceProcessor:
                     )
 
                     if success:
-                        logger.info(f"✅ Notification sent to {assigned_user['assigned_email']}")
+                        logger.info(f"Notification sent to {assigned_user['assigned_email']}")
                     else:
                         logger.warning(f"⚠️  Failed to send notification")
                 else:

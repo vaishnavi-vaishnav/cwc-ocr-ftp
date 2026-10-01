@@ -22,7 +22,7 @@ class Database:
         """Establish database connection"""
         try:
             self.connection = pyodbc.connect(self.connection_string)
-            logger.info("✅ Database connected")
+            logger.info("Database connected")
             return True
         except pyodbc.Error as e:
             logger.error(f"❌ Database connection failed: {str(e)}")
@@ -44,7 +44,7 @@ class Database:
         """Close database connection"""
         if self.connection:
             self.connection.close()
-            logger.info("✅ Database connection closed")
+            logger.info("Database connection closed")
 
     # ============================================
     # INVOICE OPERATIONS
@@ -135,7 +135,7 @@ class Database:
             self.connection.commit()
             cursor.close()
 
-            logger.info(f"✅ Inserted invoice with BTS_NO: {bts_no}")
+            logger.info(f"Inserted invoice with BTS_NO: {bts_no}")
             return True
 
         except Exception as e:
@@ -201,7 +201,7 @@ class Database:
                     "UPDATE users SET USERNAME = ?, PHONE = ?, ACTIVE = '1' WHERE VENDOR_CODE = ?",
                     (vendor_name, phone, vendor_code_formatted)
                 )
-                logger.info(f"✅ Updated vendor: {vendor_code_formatted}")
+                logger.info(f"Updated vendor: {vendor_code_formatted}")
             else:
                 from werkzeug.security import generate_password_hash
                 hashed_pwd = generate_password_hash("Default@123")
@@ -213,7 +213,7 @@ class Database:
                     "INSERT INTO users (ID, VENDOR_CODE, USERNAME, ROLE, PASSWORD, PHONE, ACTIVE) VALUES (?, ?, ?, ?, ?, ?, '1')",
                     (next_id, vendor_code_formatted, vendor_name, role, hashed_pwd, phone)
                 )
-                logger.info(f"✅ Inserted new vendor: {vendor_code_formatted}")
+                logger.info(f"Inserted new vendor: {vendor_code_formatted}")
 
             self.connection.commit()
             cursor.close()
@@ -252,7 +252,7 @@ class Database:
             self.connection.commit()
             cursor.close()
 
-            logger.info(f"✅ Inserted document metadata for BTS_NO: {bts_no}")
+            logger.info(f"Inserted document metadata for BTS_NO: {bts_no}")
             return True
 
         except Exception as e:
@@ -287,7 +287,7 @@ class Database:
             self.connection.commit()
             cursor.close()
 
-            logger.info(f"✅ Inserted payment transaction for BTS_NO: {bts_no}")
+            logger.info(f"Inserted payment transaction for BTS_NO: {bts_no}")
             return True
 
         except Exception as e:
