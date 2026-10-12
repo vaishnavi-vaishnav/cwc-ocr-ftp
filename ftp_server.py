@@ -55,7 +55,7 @@ class DropHandler(FTPHandler):
             # Path relative to the FTP root, so BTS_Backend can RETR this exact
             # file over the same FTP server to preview it. It's reported again
             # at every transition, since the file moves between folders.
-            storage_path = str(Path(stored_path).relative_to(config.STORAGE_DIR))
+            storage_path = Path(stored_path).relative_to(config.STORAGE_DIR).as_posix()
             data_store.record_incoming(task_id, original_name, storage_path)
 
     def on_incomplete_file_received(self, file):

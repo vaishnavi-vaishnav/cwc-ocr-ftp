@@ -154,7 +154,7 @@ def _storage_path(path) -> str:
     """Path relative to the FTP root, e.g. "done/ab12__invoice.pdf". This is
     exactly what BTS_Backend passes to RETR when fetching the PDF to preview,
     so it must stay relative to STORAGE_DIR (which is the FTP root)."""
-    return str(path.relative_to(config.STORAGE_DIR))
+    return path.relative_to(config.STORAGE_DIR).as_posix()
 
 
 def _unique_dest(dest_dir, name):

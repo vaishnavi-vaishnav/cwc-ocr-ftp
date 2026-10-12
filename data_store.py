@@ -27,7 +27,6 @@ ftp_server.py and processor.py are separate processes that can both write it.
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import tempfile
@@ -35,6 +34,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import config
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 
 def _now_iso() -> str:
@@ -74,8 +78,28 @@ def _read_task(task_id: str) -> dict | None:
 def _index_lock():
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     fh = open(config.DATA_DIR / ".index.lock", "a+")
-    fcntl.flock(fh, fcntl.LOCK_EX)
+    if os.name == "nt":
+        # msvcrt locks a byte range from the current position; LK_LOCK gives up
+        # after ~10s of retries, so keep retrying until the other process lets go.
+        fh.seek(0)
+        while True:
+            try:
+                msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                break
+            except OSError:
+                continue
+    else:
+        fcntl.flock(fh, fcntl.LOCK_EX)
     return fh
+
+
+def _index_unlock(fh) -> None:
+    try:
+        if os.name == "nt":
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+    finally:
+        fh.close()
 
 
 def _update_index(task_id: str, fields: dict) -> None:
@@ -95,7 +119,7 @@ def _update_index(task_id: str, fields: dict) -> None:
             entries.append({"task_id": task_id, **fields})
         _atomic_write_json(config.DATA_DIR / "index.json", entries)
     finally:
-        lock.close()
+        _index_unlock(lock)
 
 
 def _write(task_id: str, status: str, filename: str, extra: dict | None = None) -> None:
