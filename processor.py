@@ -295,6 +295,10 @@ def process_one(src):
         # STEP 1: Call OCR API to extract invoice data
         # ═══════════════════════════════════════════════════════════════════════════
         data = _call_ocr(proc, trace_id, display_name)
+        try:
+            data_store.record_raw(task_id, data)
+        except Exception as e:
+            flog.warning("⚠️  Failed to save raw OCR response", error=e)
         _log_extraction(flog, display_name, data)
 
         # ═══════════════════════════════════════════════════════════════════════════
@@ -378,6 +382,10 @@ def process_one(src):
                         created_by_emp_id = parts[-1]
                         flog.info(f"👤 Extracted employee_id from filename: {created_by_emp_id}")
 
+                # Entry type chosen by the uploader (FI / MM); None = auto-detect from SAP POs
+                requested_entry_type = data_store.get_entry_type(task_id)
+                flog.info(f"🏷️  Requested entry type: {requested_entry_type or 'auto (from SAP PO availability)'}")
+
                 # Build complete invoice_data payload for BTS service
                 invoice_data = {
                     "task_id": task_id,
@@ -390,20 +398,26 @@ def process_one(src):
                     "vendor_id_type": vendor_id_type,
                     "ocr_response": data,  # Full OCR response for reference
                     "trace_id": trace_id,
-                    "created_by_emp_id": created_by_emp_id  # Employee ID from filename
+                    "created_by_emp_id": created_by_emp_id,  # Employee ID from filename
+                    "entry_type": requested_entry_type  # FI / MM chosen at upload, or None
                 }
 
                 # Call the complete 9-step BTS creation process
                 bts_result = bts_service.process_invoice(invoice_data)
 
-                # Check if BTS creation failed (e.g., vendor not found in SAP)
-                if bts_result is None:
-                    flog.error("❌ BTS creation failed - No vendor found in SAP",
+                # Check if BTS creation failed: None = vendor not found in SAP;
+                # a dict with "error" = rejected for a known reason (e.g. MM
+                # selected at upload but SAP has no PO for the vendor)
+                if bts_result is None or bts_result.get("error"):
+                    error_reason = (bts_result or {}).get("error") or "Vendor not found in SAP"
+                    flog.error(f"❌ BTS creation failed - {error_reason}",
                               context={
                                   "file": display_name,
                                   "vendor_gstin": vendor_gstin,
                                   "vendor_pan": vendor_pan,
                                   "vendor_id_type": vendor_id_type,
+                                  "error_code": (bts_result or {}).get("error_code"),
+                                  "entry_type": requested_entry_type,
                                   "trace_id": trace_id
                               })
                     # Move to failed/ folder
@@ -411,7 +425,7 @@ def process_one(src):
                     shutil.move(str(proc), str(dest))
                     failed_path = _storage_path(dest)
                     data_store.record_failed(task_id, display_name,
-                                            "BTS creation failed: Vendor not found in SAP",
+                                            f"BTS creation failed: {error_reason}",
                                             failed_path, data=data)  # Pass extraction data
                     _retries.pop(name, None)
 
@@ -427,18 +441,18 @@ def process_one(src):
                             ocr_model=data.get("usage", {}).get("model", "unknown"),
                             ocr_cost_usd=float(data.get("cost", {}).get("usd", 0.0)),
                             ocr_cost_inr=float(data.get("cost", {}).get("inr", 0.0)),
-                            vendor_lifnr=None,
+                            vendor_lifnr=(bts_result or {}).get("lifnr"),
                             vendor_id_type=vendor_id_type,
                             po_count=0,
                             po_auto_assigned=False,
                             po_list=None,
-                            error_message="Vendor not found in SAP",
+                            error_message=error_reason,
                             trace_id=trace_id
                         )
                     except Exception as e:
                         flog.warning("⚠️  Failed to record in FTP_INVOICES", error=e)
 
-                    flog.info("File failed - vendor not found", context={
+                    flog.info(f"File failed - {error_reason}", context={
                         "file": display_name, "source": SOURCE,
                         "dest": str(dest.relative_to(config.STORAGE_DIR))
                     })

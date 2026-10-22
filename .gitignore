@@ -17,3 +17,4 @@ storage/duplicate/*
 processor.log
 processor_test.log
 storage/Sample invoices for testing/
+email.log

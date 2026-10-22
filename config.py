@@ -30,6 +30,8 @@ DUPLICATE_DIR = STORAGE_DIR / "duplicate"    # duplicate invoices (final)
 # would make it unreachable and silently break both consumers.
 DATA_DIR = STORAGE_DIR / "data"
 TASKS_DIR = DATA_DIR / "tasks"
+# Untouched /extract (OCR) responses, one per task — raw/<task_id>.json.
+RAW_DIR = DATA_DIR / "raw"
 
 # Markers written by BTS_Backend (over FTP, write-scoped account) once an
 # employee has actually submitted an invoice built from a task, so it drops
@@ -150,4 +152,5 @@ def ensure_dirs():
     for d in ALL_DIRS:
         d.mkdir(parents=True, exist_ok=True)
     TASKS_DIR.mkdir(parents=True, exist_ok=True)
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
     DATA_DIR.mkdir(parents=True, exist_ok=True)

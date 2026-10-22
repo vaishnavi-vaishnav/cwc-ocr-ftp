@@ -15,6 +15,7 @@ Environment:
 
 import os
 import json
+import uuid
 import logging
 from pathlib import Path
 from datetime import datetime
@@ -31,6 +32,8 @@ from config import (
     TASKS_DIR, ensure_dirs, BASE_DIR
 )
 from cwc_logging import get_logger
+import data_store
+import config
 
 # Setup logging
 logger = get_logger("cwc-ocr-ftp-api")
@@ -46,6 +49,9 @@ MAX_TOTAL_SIZE = int(os.getenv("MAX_TOTAL_SIZE_MB", "200")) * 1024 * 1024  # MB 
 # Allowed file extensions (read from .env, comma-separated)
 _allowed_exts_str = os.getenv("ALLOWED_FILE_EXTENSIONS", "pdf")
 ALLOWED_EXTENSIONS = {f'.{ext.strip()}' for ext in _allowed_exts_str.split(',')}
+
+# Invoice entry types the uploader can pick: FI (finance, no PO) or MM (materials, with PO)
+VALID_ENTRY_TYPES = {"FI", "MM"}
 
 # JWT configuration
 JWT_SECRET = os.getenv("JWT_SECRET", "your-secret-key")
@@ -325,7 +331,8 @@ def upload_invoices_ftp():
                 "details": validation_results
             }), 400
 
-        # Parse metadata if provided
+        # Parse metadata if provided: a JSON array aligned with `files`,
+        # e.g. [{"entry_type": "FI"}, {"entry_type": "MM"}]
         metadata = []
         if 'metadata' in request.form:
             try:
@@ -338,6 +345,33 @@ def upload_invoices_ftp():
                     "message": "Invalid metadata format",
                     "error_code": "INVALID_METADATA_FORMAT"
                 }), 400
+            if not isinstance(metadata, list):
+                metadata = []
+
+        # Entry type (FI / MM) chosen by the uploader — required for every file.
+        # (Files dropped straight onto the FTP server bypass this endpoint and
+        # are auto-detected by the processor from SAP PO availability.)
+        entry_types = []
+        for idx in range(len(files)):
+            meta = metadata[idx] if idx < len(metadata) and isinstance(metadata[idx], dict) else {}
+            entry_type = (meta.get("entry_type") or "").strip().upper() or None
+            if not entry_type:
+                logger.warning(f"Upload rejected: no entry_type for {files[idx].filename} (user: {user_id})")
+                return jsonify({
+                    "success": False,
+                    "status": "ERROR",
+                    "message": f"{files[idx].filename}: select an entry type (FI or MM) before uploading",
+                    "error_code": "ENTRY_TYPE_REQUIRED"
+                }), 400
+            if entry_type not in VALID_ENTRY_TYPES:
+                logger.warning(f"Upload rejected: invalid entry_type '{entry_type}' for {files[idx].filename} (user: {user_id})")
+                return jsonify({
+                    "success": False,
+                    "status": "ERROR",
+                    "message": f"{files[idx].filename}: entry type must be one of {', '.join(sorted(VALID_ENTRY_TYPES))}",
+                    "error_code": "INVALID_ENTRY_TYPE"
+                }), 400
+            entry_types.append(entry_type)
 
         # Upload files to incoming folder
         results = []
@@ -351,8 +385,12 @@ def upload_invoices_ftp():
                 # Verify filename has user_id format: original_userid.ext
                 extracted_user_id = extract_user_id_from_filename(filename)
 
-                # All files go to incoming folder - OCR pipeline will detect duplicates
-                file_path = INCOMING_DIR / filename
+                # All files go to incoming folder - OCR pipeline will detect duplicates.
+                # Tag the file with a task id (same "<task_id>__<name>" scheme as
+                # ftp_server.py) so the processor threads that id through the
+                # whole lifecycle and the uploader can track it via /upload-status.
+                task_id = uuid.uuid4().hex[:12]
+                file_path = INCOMING_DIR / f"{task_id}__{filename}"
 
                 # Read file content
                 file_content = file.read()
@@ -362,15 +400,24 @@ def upload_invoices_ftp():
                 with open(file_path, 'wb') as f:
                     f.write(file_content)
 
-                logger.info(f"File uploaded: {filename} ({get_size_mb(file_size)}) - user: {user_id}")
+                entry_type = entry_types[idx]
+                logger.info(f"File uploaded: {filename} ({get_size_mb(file_size)}) - user: {user_id}, task_id: {task_id}, entry_type: {entry_type or 'auto'}")
+                try:
+                    data_store.record_incoming(
+                        task_id, filename, file_path.relative_to(config.STORAGE_DIR).as_posix(),
+                        entry_type=entry_type)
+                except Exception as e:  # tracking only; the processor still picks the file up
+                    logger.warning(f"Could not record incoming task {task_id}: {e}")
 
                 results.append({
+                    "task_id": task_id,
                     "file_name": filename,
                     "renamed_name": filename,
                     "status": "SUCCESS",
                     "message": "File uploaded to /incoming folder",
-                    "ftp_path": f"/incoming/{filename}",
+                    "ftp_path": f"/incoming/{file_path.name}",
                     "file_size": file_size,
+                    "entry_type": entry_type,
                     "upload_timestamp": datetime.utcnow().isoformat() + "Z"
                 })
 
@@ -417,6 +464,50 @@ def upload_invoices_ftp():
             "message": f"Server error: {str(e)}",
             "error_code": "INTERNAL_SERVER_ERROR"
         }), 500
+
+
+@app.route('/upload-status', methods=['GET'])
+@verify_token
+def upload_status():
+    """Processing status for tasks returned by /upload-invoices-ftp.
+
+    Query: task_ids=<id>,<id>,...  (max 50)
+    Returns per task: status (incoming | processing | done | failed | duplicate),
+    timestamps, error, and a summary of the extracted fields once processed.
+    """
+    ids = [t.strip() for t in (request.args.get("task_ids") or "").split(",") if t.strip()][:50]
+    tasks = []
+    for tid in ids:
+        if not (len(tid) == 12 and all(c in "0123456789abcdef" for c in tid)):
+            tasks.append({"task_id": tid, "status": "unknown"})
+            continue
+        record = data_store._read_task(tid)
+        if not record:
+            tasks.append({"task_id": tid, "status": "unknown"})
+            continue
+        fields = record.get("fields") or {}
+        usage = record.get("usage") or {}
+        tasks.append({
+            "task_id": tid,
+            "filename": record.get("filename"),
+            "status": record.get("status"),
+            "created_at": record.get("created_at"),
+            "updated_at": record.get("updated_at"),
+            "entry_type": record.get("entry_type"),
+            "error": record.get("error"),
+            "summary": {
+                "invoice_number": fields.get("invoice_number"),
+                "invoice_date": fields.get("invoice_date"),
+                "vendor_name": fields.get("vendor_name"),
+                "vendor_gstin": fields.get("vendor_gstin"),
+                "invoice_amount": fields.get("invoice_amount"),
+                "total_tax": fields.get("total_tax"),
+                "line_items": len(fields.get("line_items") or []),
+                "ocr_seconds": (record.get("timing") or {}).get("seconds"),
+                "model": usage.get("model"),
+            } if fields else None,
+        })
+    return jsonify({"success": True, "tasks": tasks}), 200
 
 
 @app.route('/validate-invoices-ftp', methods=['POST'])

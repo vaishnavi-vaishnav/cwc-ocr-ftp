@@ -15,6 +15,7 @@ Layout under config.DATA_DIR:
   tasks/<id>.json  - one full record per task. Written at done/failed with
                      fields/confidence/usage/cost/timing; read on-demand by
                      BTS_Backend when an employee opens Review.
+  raw/<id>.json    - the OCR API's /extract response verbatim, unmerged.
 
 Every task is keyed by a short id assigned at FTP-receipt time (see
 ftp_server.py) and threaded through the whole lifecycle unchanged — the same
@@ -137,10 +138,33 @@ def _write(task_id: str, status: str, filename: str, extra: dict | None = None) 
     })
 
 
-def record_incoming(task_id: str, filename: str, storage_path: str | None = None) -> None:
+def record_raw(task_id: str, data: dict) -> str:
+    """Persist the OCR API's /extract response exactly as received, separate
+    from the merged task record. Returns the path relative to the FTP root."""
+    path = config.RAW_DIR / f"{task_id}.json"
+    _atomic_write_json(path, data)
+    return path.relative_to(config.STORAGE_DIR).as_posix()
+
+
+def record_incoming(task_id: str, filename: str, storage_path: str | None = None,
+                    entry_type: str | None = None) -> None:
     """A new file just landed via FTP (or the processor found one with no
-    prior record — e.g. dropped onto the filesystem directly)."""
-    _write(task_id, "incoming", filename, {"storage_path": storage_path} if storage_path else None)
+    prior record — e.g. dropped onto the filesystem directly).
+
+    entry_type is the uploader's FI/MM choice (None = let the processor
+    decide from SAP PO availability); it stays on the record for the
+    processor to read at pickup."""
+    extra = {}
+    if storage_path:
+        extra["storage_path"] = storage_path
+    if entry_type:
+        extra["entry_type"] = entry_type
+    _write(task_id, "incoming", filename, extra or None)
+
+
+def get_entry_type(task_id: str) -> str | None:
+    """The FI/MM entry type chosen at upload, or None if none was chosen."""
+    return (_read_task(task_id) or {}).get("entry_type")
 
 
 def record_processing(task_id: str, filename: str, storage_path: str | None = None) -> None:
@@ -153,13 +177,20 @@ def record_requeued(task_id: str, filename: str, storage_path: str | None = None
     _write(task_id, "incoming", filename, {"storage_path": storage_path} if storage_path else None)
 
 
-def record_done(task_id: str, filename: str, data: dict, storage_path: str | None = None) -> None:
-    """data is the /extract response — same shape processor.py's
-    _log_extraction ships to CloudWatch, persisted here for Review."""
+def _extraction_extra(data: dict) -> dict:
+    """Everything a task record keeps from an /extract response: the summary
+    fields, Sarvam's full output (details + sarvam_result) for the FTP Invoices
+    detail view, and a flattened copy of the key fields at the top level."""
     fields = data.get("fields") or {}
-
-    # Extract key fields for top-level access (quick summary)
-    extracted_summary = {
+    return {
+        "fields": data.get("fields"),
+        "confidence": data.get("confidence"),
+        "details": data.get("details"),
+        "sarvam_result": data.get("sarvam_result"),
+        "usage": data.get("usage"),
+        "cost": data.get("cost"),
+        "timing": data.get("timing"),
+        "processed_at": _now_iso(),
         "vendor_name": fields.get("vendor_name"),
         "bill_no": fields.get("invoice_number") or fields.get("bill_number"),
         "invoice_date": fields.get("invoice_date"),
@@ -169,15 +200,11 @@ def record_done(task_id: str, filename: str, data: dict, storage_path: str | Non
         "invoice_amount": fields.get("invoice_amount") or fields.get("base_amount"),
     }
 
-    extra = {
-        "fields": data.get("fields"),
-        "confidence": data.get("confidence"),
-        "usage": data.get("usage"),
-        "cost": data.get("cost"),
-        "timing": data.get("timing"),
-        "processed_at": _now_iso(),  # Add processing timestamp
-        **extracted_summary,  # Include extracted key fields at top level
-    }
+
+def record_done(task_id: str, filename: str, data: dict, storage_path: str | None = None) -> None:
+    """data is the /extract response — same shape processor.py's
+    _log_extraction ships to CloudWatch, persisted here for Review."""
+    extra = _extraction_extra(data)
     if storage_path:
         extra["storage_path"] = storage_path
     _write(task_id, "done", data.get("filename") or filename, extra)
@@ -189,25 +216,7 @@ def record_failed(task_id: str, filename: str, error_message: str, storage_path:
 
     # If partial extraction data is available, extract key fields
     if data:
-        fields = data.get("fields") or {}
-        extracted_summary = {
-            "vendor_name": fields.get("vendor_name"),
-            "bill_no": fields.get("invoice_number") or fields.get("bill_number"),
-            "invoice_date": fields.get("invoice_date"),
-            "gst_no": fields.get("vendor_gstin"),
-            "pan_no": fields.get("vendor_pan"),
-            "tax": fields.get("total_tax"),
-            "invoice_amount": fields.get("invoice_amount") or fields.get("base_amount"),
-        }
-        extra.update({
-            "fields": data.get("fields"),
-            "confidence": data.get("confidence"),
-            "usage": data.get("usage"),
-            "cost": data.get("cost"),
-            "timing": data.get("timing"),
-            "processed_at": _now_iso(),
-            **extracted_summary,
-        })
+        extra.update(_extraction_extra(data))
 
     if storage_path:
         extra["storage_path"] = storage_path
@@ -216,28 +225,7 @@ def record_failed(task_id: str, filename: str, error_message: str, storage_path:
 
 def record_duplicate(task_id: str, filename: str, data: dict, storage_path: str | None = None) -> None:
     """Mark a file as a duplicate based on invoice_number or bill_number."""
-    fields = data.get("fields") or {}
-
-    # Extract key fields for top-level access (quick summary)
-    extracted_summary = {
-        "vendor_name": fields.get("vendor_name"),
-        "bill_no": fields.get("invoice_number") or fields.get("bill_number"),
-        "invoice_date": fields.get("invoice_date"),
-        "gst_no": fields.get("vendor_gstin"),
-        "pan_no": fields.get("vendor_pan"),
-        "tax": fields.get("total_tax"),
-        "invoice_amount": fields.get("invoice_amount") or fields.get("base_amount"),
-    }
-
-    extra = {
-        "fields": data.get("fields"),
-        "confidence": data.get("confidence"),
-        "usage": data.get("usage"),
-        "cost": data.get("cost"),
-        "timing": data.get("timing"),
-        "processed_at": _now_iso(),  # Add processing timestamp
-        **extracted_summary,  # Include extracted key fields at top level
-    }
+    extra = _extraction_extra(data)
     if storage_path:
         extra["storage_path"] = storage_path
     _write(task_id, "duplicate", data.get("filename") or filename, extra)

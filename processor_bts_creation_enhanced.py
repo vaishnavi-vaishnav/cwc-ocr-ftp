@@ -127,6 +127,7 @@ class BTSCreationService:
         vendor_details: Dict,
         bts_no: str,
         created_by_emp_id: str = None,
+        entry_type: str = None,
     ) -> bool:
         """
         Create BTS record in invoice_entries table
@@ -136,6 +137,7 @@ class BTSCreationService:
             vendor_details: SAP vendor details (with vendor details + PO info from SAP)
             bts_no: Generated BTS number
             created_by_emp_id: Logged-in user's employee ID (e.g., 'SHIVK')
+            entry_type: 'FI' / 'MM' chosen at upload; None = derive from PO availability
         """
         try:
             cursor = self.connection.cursor()
@@ -176,8 +178,8 @@ class BTSCreationService:
                     po_contract = ebeln
                     status = 'Invoice Submitted'
 
-            # Determine entry type
-            entry_type = self.determine_entry_type(ebeln)
+            # Determine entry type (uploader's choice wins over PO-based detection)
+            entry_type = entry_type or self.determine_entry_type(ebeln)
 
             # Determine org type
             org_type = self.determine_org_type(vendor_details.get('zinitPlant', '1000'))
@@ -260,12 +262,21 @@ class BTSCreationService:
                 pending_with = None  # NULL in DB
                 po_contract = None  # Will be set after user selection
                 logger.info(f"⚠️  Multiple POs ({po_count} items): Location/Division/Pending_With NULL until user selects")
+            elif status == 'Pending PO Selection':
+                # Multiple POs (po_contract was already cleared above) - NULL until the
+                # user picks a PO on FTP Invoices (edit icon -> select-po)
+                invoice_location = None  # NULL in DB
+                division_name = None  # NULL in DB
+                pending_with = None  # NULL in DB
+                logger.info(f"⚠️  Multiple POs ({len(ebeln)} items): Location/Division/Pending_With NULL until user selects")
             else:
-                # No PO (FI type)
-                invoice_location = vendor_details.get('zinitPlant') or ''
-                division_name = vendor_details.get('ekgrp') or ''
-                pending_with = vendor_details.get('ernam') or ''
-                logger.info(f"📊 FI Type (no PO): Location={invoice_location}, Division={division_name}, Pending_With={pending_with}")
+                # No PO (FI type) - location / division / approver are chosen on the
+                # FTP Invoices screen (edit icon -> select-fi), like PO selection
+                invoice_location = None  # NULL in DB
+                division_name = None  # NULL in DB
+                pending_with = None  # NULL in DB
+                status = 'Pending FI Selection'
+                logger.info("⚠️  FI Type (no PO): Location/Division/Pending_With NULL until user selects (Pending FI Selection)")
 
             # RESPONSIBLE_PERSON always from uname
             responsible_person = vendor_details.get('uname') or ''
@@ -659,7 +670,8 @@ class BTSCreationService:
 
             # Extract OCR model from task data (check multiple possible locations)
             ocr_model = (
-                invoice_data.get('usage', {}).get('model') or  # usage.model (primary)
+                (invoice_data.get('ocr_response') or {}).get('usage', {}).get('model') or  # set by processor.py (primary)
+                invoice_data.get('usage', {}).get('model') or  # usage.model
                 invoice_data.get('model') or  # top-level model
                 invoice_data.get('ocr_model') or  # alternative naming
                 'unknown'
@@ -690,23 +702,49 @@ class BTSCreationService:
 
             logger.info(f"Vendor found: {vendor_details.get('name')} ({vendor_details.get('lifnr')})")
 
-            # Step 3: Generate BTS_NO
-            logger.info(f"\n📋 Step 2: Generate BTS_NO")
+            # Step 3: Determine entry type
+            # The uploader picks FI / MM on the Upload to FTP screen; files without
+            # a choice (e.g. dropped straight onto the FTP server) fall back to
+            # PO-based detection.
+            logger.info(f"\n📋 Step 2: Determine Entry Type")
+            requested_entry_type = (invoice_data.get('entry_type') or '').strip().upper() or None
+            if requested_entry_type == 'FI':
+                # FI invoices are booked without a PO — ignore any POs SAP returned
+                if vendor_details.get('ebeln'):
+                    logger.info(f"Entry Type: FI (selected at upload) — ignoring {len(vendor_details['ebeln']) if isinstance(vendor_details['ebeln'], list) else 1} SAP PO(s)")
+                vendor_details = {**vendor_details, 'ebeln': None, 'po_objects': None}
+                entry_type = 'FI'
+            elif requested_entry_type == 'MM':
+                if not vendor_details.get('ebeln'):
+                    # MM invoices must be booked against a PO — don't create a BTS without one
+                    error = f"No PO found in SAP for vendor {vendor_details.get('lifnr')} ({vendor_details.get('name')}) — cannot create MM invoice"
+                    logger.error(f"❌ {error}")
+                    self.close_db()
+                    return {
+                        "error": error,
+                        "error_code": "NO_PO_FOUND",
+                        "lifnr": vendor_details.get('lifnr'),
+                        "vendor_name": vendor_details.get('name'),
+                        "entry_type": 'MM',
+                    }
+                logger.info("Entry Type: MM (selected at upload)")
+                entry_type = 'MM'
+            else:
+                entry_type = self.determine_entry_type(vendor_details.get('ebeln'))
+
+            # Step 4: Generate BTS_NO
+            logger.info(f"\n📋 Step 3: Generate BTS_NO")
             bts_no = self.get_next_bts_no()
             if not bts_no:
                 logger.error("❌ Failed to generate BTS_NO")
                 self.close_db()
                 return None
 
-            # Step 4: Determine entry type
-            logger.info(f"\n📋 Step 3: Determine Entry Type")
-            entry_type = self.determine_entry_type(vendor_details.get('ebeln'))
-
             # Step 5: Insert BTS record
             logger.info(f"\n📋 Step 4: Insert BTS Record into Database")
             # Extract created_by_emp_id from invoice_data (from filename)
             created_by_emp_id = invoice_data.get('created_by_emp_id')
-            if not self.create_bts_record(invoice_data, vendor_details, bts_no, created_by_emp_id):
+            if not self.create_bts_record(invoice_data, vendor_details, bts_no, created_by_emp_id, entry_type):
                 logger.error("❌ Failed to create BTS record")
                 self.close_db()
                 return None

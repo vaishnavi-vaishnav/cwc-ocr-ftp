@@ -126,9 +126,10 @@ class SAPService:
             # Build combined filter: GST (mandatory) + PAN (optional)
             pan_filter = pan_number if pan_number else ""
             # filter_expr = f"(taxNumber eq '{gst_number}' and pan eq '{pan_filter}')"
-            # filter_expr = f"(taxNumber eq '33AEZPM4322A1Z3' and pan eq 'AEZPM4322A')" # Multiple PO's
-            filter_expr = f"(taxNumber eq '07CKJGH7645R01Z' and pan eq '')" # Single PO -> Auto assignment
+            filter_expr = f"(taxNumber eq '33AEZPM4322A1Z3' and pan eq 'AEZPM4322A')" # Multiple PO's
+            # filter_expr = f"(taxNumber eq '07CKJGH7645R01Z' and pan eq '')" # Single PO -> Auto assignment
             
+
             
 
             url = f"{self.vendor_service_url}"

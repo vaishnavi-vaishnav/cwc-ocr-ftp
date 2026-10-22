@@ -158,6 +158,10 @@ class StructuredLogger:
     def error(self, m, **k): self._emit("error", m, **k)
     def fatal(self, m, **k): self._emit("fatal", m, **k)
 
+    # stdlib-logging-style aliases (api.py / processor.py call these)
+    warning = warn
+    exception = error
+
 
 def get_logger(service: str, **kw) -> StructuredLogger:
     return StructuredLogger(service, **kw)

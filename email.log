@@ -84,3 +84,318 @@
 2026-09-23 16:03:04,099 - email_service - INFO - âœ… Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
 2026-09-28 14:39:06,271 - aws_s3 - INFO - S3 client initialized
 2026-09-28 14:39:06,272 - email_service - INFO - âœ… Email service initialized - Using SMTP | Server: smtp.sendgrid.net:587
+2026-10-16 11:24:10,691 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,693 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,693 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 11:24:10,693 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 11:24:10,693 - processor_bts_creation_enhanced - INFO - Entry Type: FI (selected at upload) — ignoring 2 SAP PO(s)
+2026-10-16 11:24:10,700 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 11:24:10,700 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 11:24:10,700 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 11:24:10,700 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 11:24:10,700 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 11:24:10,700 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'FI', 'file_path': None}
+2026-10-16 11:24:10,700 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,702 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 11:24:10,702 - processor_bts_creation_enhanced - INFO -    - Processing time: 48 ms
+2026-10-16 11:24:10,702 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 11:24:10,704 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,704 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,704 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 11:24:10,704 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 11:24:10,707 - processor_bts_creation_enhanced - INFO - Entry Type: MM (selected at upload)
+2026-10-16 11:24:10,709 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 11:24:10,709 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 11:24:10,709 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 11:24:10,709 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 11:24:10,709 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 11:24:10,709 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'MM', 'file_path': None}
+2026-10-16 11:24:10,709 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,711 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 11:24:10,711 - processor_bts_creation_enhanced - INFO -    - Processing time: 4 ms
+2026-10-16 11:24:10,711 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 11:24:10,711 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,712 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,712 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 11:24:10,712 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 11:24:10,718 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 11:24:10,718 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 11:24:10,718 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 11:24:10,718 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 11:24:10,718 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 11:24:10,720 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'MM', 'file_path': None}
+2026-10-16 11:24:10,720 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,720 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 11:24:10,720 - processor_bts_creation_enhanced - INFO -    - Processing time: 9 ms
+2026-10-16 11:24:10,720 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 11:24:10,722 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,723 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,723 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 11:24:10,723 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 11:24:10,724 - processor_bts_creation_enhanced - INFO - Entry Type: MM (with single PO: P1)
+2026-10-16 11:24:10,725 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 11:24:10,725 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 11:24:10,725 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 11:24:10,725 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 11:24:10,725 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 11:24:10,725 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': None, 'file_path': None}
+2026-10-16 11:24:10,725 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,728 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 11:24:10,728 - processor_bts_creation_enhanced - INFO -    - Processing time: 5 ms
+2026-10-16 11:24:10,728 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 11:24:10,729 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,729 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,731 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 11:24:10,731 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 11:24:10,734 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 11:24:10,734 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 11:24:10,734 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 11:24:10,734 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 11:24:10,734 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 11:24:10,734 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': None, 'file_path': None}
+2026-10-16 11:24:10,734 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 11:24:10,738 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 11:24:10,738 - processor_bts_creation_enhanced - INFO -    - Processing time: 5 ms
+2026-10-16 11:24:10,738 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:09:25,232 - aws_s3 - INFO - S3 client initialized
+2026-10-16 12:13:25,915 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,916 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,917 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:13:25,917 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:13:25,920 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,920 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,922 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:13:25,922 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:13:25,922 - processor_bts_creation_enhanced - INFO - Entry Type: MM (selected at upload)
+2026-10-16 12:13:25,930 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:13:25,930 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:13:25,930 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:13:25,930 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:13:25,930 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 12:13:25,930 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'MM', 'file_path': None}
+2026-10-16 12:13:25,930 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO -    - Processing time: 10 ms
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:13:25,933 - processor_bts_creation_enhanced - INFO - Entry Type: FI (selected at upload) — ignoring 1 SAP PO(s)
+2026-10-16 12:13:25,945 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:13:25,946 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:13:25,946 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:13:25,946 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:13:25,946 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:13:25,946 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'FI', 'file_path': None}
+2026-10-16 12:13:25,946 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,948 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:13:25,948 - processor_bts_creation_enhanced - INFO -    - Processing time: 13 ms
+2026-10-16 12:13:25,948 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:13:25,949 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,951 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,952 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:13:25,952 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:13:25,959 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:13:25,960 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:13:25,960 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:13:25,960 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:13:25,960 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:13:25,961 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': None, 'file_path': None}
+2026-10-16 12:13:25,961 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:13:25,962 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:13:25,962 - processor_bts_creation_enhanced - INFO -    - Processing time: 11 ms
+2026-10-16 12:13:25,962 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:32:57,223 - aws_s3 - INFO - S3 client initialized
+2026-10-16 12:45:18,133 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:46:34,024 - aws_s3 - INFO - S3 client initialized
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'FI', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:53:40,244 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,253 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:53:40,253 - processor_bts_creation_enhanced - INFO -    - Processing time: 150 ms
+2026-10-16 12:53:40,253 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:53:40,254 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,255 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,255 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:53:40,255 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:53:40,255 - processor_bts_creation_enhanced - INFO - Entry Type: FI (selected at upload) — ignoring 2 SAP PO(s)
+2026-10-16 12:53:40,257 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:53:40,259 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:53:40,260 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:53:40,260 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:53:40,260 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:53:40,260 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:53:40,260 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'FI', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:53:40,260 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,261 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:53:40,261 - processor_bts_creation_enhanced - INFO -    - Processing time: 6 ms
+2026-10-16 12:53:40,261 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:53:40,262 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,263 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,263 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:53:40,263 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:53:40,264 - processor_bts_creation_enhanced - INFO - Entry Type: MM (selected at upload)
+2026-10-16 12:53:40,265 - processor_bts_creation_enhanced - INFO - Single PO found: P1
+2026-10-16 12:53:40,266 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:53:40,269 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:53:40,269 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:53:40,269 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:53:40,269 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:53:40,269 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 12:53:40,269 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'MM', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:53:40,269 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,270 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:53:40,270 - processor_bts_creation_enhanced - INFO -    - Processing time: 6 ms
+2026-10-16 12:53:40,271 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:53:40,272 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,272 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,273 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:53:40,273 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:53:40,273 - processor_bts_creation_enhanced - INFO - Entry Type: MM (selected at upload)
+2026-10-16 12:53:40,274 - processor_bts_creation_enhanced - WARNING - po_objects unavailable, creating JSON from ebeln list: 2 objects
+2026-10-16 12:53:40,274 - processor_bts_creation_enhanced - INFO - Multiple POs found (2): ['P1', 'P2']. First: None, Status: Pending PO Selection
+2026-10-16 12:53:40,275 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:53:40,279 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:53:40,279 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:53:40,279 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:53:40,279 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:53:40,279 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 12:53:40,279 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'MM', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:53:40,279 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,281 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:53:40,281 - processor_bts_creation_enhanced - INFO -    - Processing time: 8 ms
+2026-10-16 12:53:40,281 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:53:40,282 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,283 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,284 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:53:40,284 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:53:40,288 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,288 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,289 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:53:40,289 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:53:40,292 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:53:40,294 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:53:40,294 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:53:40,294 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:53:40,295 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:53:40,295 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:53:40,295 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': None, 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:53:40,295 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:53:40,296 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:53:40,296 - processor_bts_creation_enhanced - INFO -    - Processing time: 8 ms
+2026-10-16 12:53:40,296 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:54:12,079 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,079 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,079 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:54:12,079 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:54:12,079 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:54:12,079 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:54:12,079 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'FI', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO -    - Processing time: 12 ms
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:54:12,088 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,092 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,093 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:54:12,093 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:54:12,094 - processor_bts_creation_enhanced - INFO - Entry Type: FI (selected at upload) — ignoring 2 SAP PO(s)
+2026-10-16 12:54:12,095 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:54:12,100 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:54:12,100 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:54:12,100 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:54:12,100 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:54:12,100 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:54:12,100 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'FI', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:54:12,100 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,101 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:54:12,101 - processor_bts_creation_enhanced - INFO -    - Processing time: 11 ms
+2026-10-16 12:54:12,101 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:54:12,102 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,103 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,103 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:54:12,103 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:54:12,104 - processor_bts_creation_enhanced - INFO - Entry Type: MM (selected at upload)
+2026-10-16 12:54:12,105 - processor_bts_creation_enhanced - INFO - Single PO found: P1
+2026-10-16 12:54:12,106 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:54:12,109 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:54:12,109 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:54:12,110 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:54:12,110 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:54:12,110 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 12:54:12,110 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'MM', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:54:12,110 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,111 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:54:12,111 - processor_bts_creation_enhanced - INFO -    - Processing time: 7 ms
+2026-10-16 12:54:12,111 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:54:12,113 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,113 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,114 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:54:12,114 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:54:12,114 - processor_bts_creation_enhanced - INFO - Entry Type: MM (selected at upload)
+2026-10-16 12:54:12,115 - processor_bts_creation_enhanced - WARNING - po_objects unavailable, creating JSON from ebeln list: 2 objects
+2026-10-16 12:54:12,115 - processor_bts_creation_enhanced - INFO - Multiple POs found (2): ['P1', 'P2']. First: None, Status: Pending PO Selection
+2026-10-16 12:54:12,117 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:54:12,119 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:54:12,119 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:54:12,119 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:54:12,119 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:54:12,119 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: MM
+2026-10-16 12:54:12,119 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': 'MM', 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:54:12,120 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,121 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:54:12,121 - processor_bts_creation_enhanced - INFO -    - Processing time: 8 ms
+2026-10-16 12:54:12,121 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:54:12,122 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,123 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,123 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:54:12,124 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:54:12,126 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,126 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,127 - processor_bts_creation_enhanced - INFO - GST: G, PAN: None
+2026-10-16 12:54:12,127 - processor_bts_creation_enhanced - INFO - Vendor found: V (105)
+2026-10-16 12:54:12,130 - processor_bts_creation_enhanced - INFO - BTS 1000000001 inserted into invoice_entries
+2026-10-16 12:54:12,133 - processor_bts_creation_enhanced - INFO - 
+================================================================================
+2026-10-16 12:54:12,133 - processor_bts_creation_enhanced - INFO - BTS CREATION COMPLETED SUCCESSFULLY
+2026-10-16 12:54:12,133 - processor_bts_creation_enhanced - INFO - BTS_NO: 1000000001
+2026-10-16 12:54:12,133 - processor_bts_creation_enhanced - INFO - VENDOR: V (105)
+2026-10-16 12:54:12,133 - processor_bts_creation_enhanced - INFO - ENTRY_TYPE: FI
+2026-10-16 12:54:12,133 - processor_bts_creation_enhanced - INFO - STATUS: {'vendor_gstin': 'G', 'entry_type': None, 'file_path': None, 'fields': {'invoice_number': 'I1'}}
+2026-10-16 12:54:12,133 - processor_bts_creation_enhanced - INFO - ================================================================================
+2026-10-16 12:54:12,134 - processor_bts_creation_enhanced - INFO -    - File size: 0.00 KB
+2026-10-16 12:54:12,134 - processor_bts_creation_enhanced - INFO -    - Processing time: 7 ms
+2026-10-16 12:54:12,134 - processor_bts_creation_enhanced - INFO -    - OCR Model: unknown
+2026-10-16 12:55:09,197 - aws_s3 - INFO - S3 client initialized
+2026-10-22 10:52:54,703 - aws_s3 - INFO - S3 client initialized
